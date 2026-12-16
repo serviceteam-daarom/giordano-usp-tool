@@ -34,13 +34,28 @@ export function preflight(req: Request): Response | null {
 
 type Role = 'viewer' | 'editor' | 'admin';
 
+// Works with the new API keys (JSON dictionaries) and the legacy keys.
+function projectKey(kind: 'publishable' | 'secret'): string {
+  const json = Deno.env.get(kind === 'publishable' ? 'SUPABASE_PUBLISHABLE_KEYS' : 'SUPABASE_SECRET_KEYS');
+  if (json) {
+    try {
+      const keys = JSON.parse(json);
+      const key = keys.default ?? Object.values(keys)[0];
+      if (typeof key === 'string' && key) return key;
+    } catch {
+      // fall back to the legacy key below
+    }
+  }
+  return Deno.env.get(kind === 'publishable' ? 'SUPABASE_ANON_KEY' : 'SUPABASE_SERVICE_ROLE_KEY') ?? '';
+}
+
 // Checks the caller's JWT and role in the database. Returns an error response
 // when the caller may not use the function.
 export async function requireRole(req: Request, role: Role): Promise<{ client: SupabaseClient } | Response> {
   const header = req.headers.get('Authorization') ?? '';
   if (!header.startsWith('Bearer ')) return json(req, { error: 'Sign in first' }, 401);
 
-  const client = createClient(Deno.env.get('SUPABASE_URL')!, (Deno.env.get('SUPABASE_ANON_KEY') ?? Deno.env.get('SUPABASE_PUBLISHABLE_KEY'))!, {
+  const client = createClient(Deno.env.get('SUPABASE_URL')!, projectKey('publishable'), {
     global: { headers: { Authorization: header } },
     auth: { persistSession: false },
   });
@@ -55,7 +70,7 @@ export async function requireRole(req: Request, role: Role): Promise<{ client: S
 }
 
 export function serviceClient(): SupabaseClient {
-  return createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
+  return createClient(Deno.env.get('SUPABASE_URL')!, projectKey('secret'), {
     auth: { persistSession: false },
   });
 }
