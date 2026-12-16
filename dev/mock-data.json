@@ -348,7 +348,15 @@
    "updated_at": "2026-12-16T14:06:59.022109+00:00"
   }
  ],
- "api_credentials": [],
+ "api_credentials": [
+  {
+   "provider": "tavily",
+   "display_name": "Tavily",
+   "model": null,
+   "key_hint": "…demo",
+   "is_preferred": false
+  }
+ ],
  "profiles": [
   {
    "id": "u-admin",

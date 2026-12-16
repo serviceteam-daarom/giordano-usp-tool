@@ -1,9 +1,9 @@
 import { $, esc, act, onInput, register } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
-import { state, byId, rawText } from '../state.js';
+import { state, byId, rawText, tavilyReady } from '../state.js';
 import { openBox, closeModal, notice } from '../ui/modal.js';
 import { fieldNames, extraNames, keys, base, get, norm, extract, overrideKey } from '../domain/attributes.js';
-import { readPage, aiExtract } from '../data/api.js';
+import { readPage, aiExtract, research } from '../data/api.js';
 import { snapshot, go } from './workspace.js';
 import { source, requireEdit } from './common.js';
 
@@ -57,7 +57,7 @@ function lookup() {
   if (!k) return;
   state.lookupKey = k;
   const ids = state.ids;
-  $('#review').innerHTML = `<div class="between"><h3>${esc(k)}</h3><button class="btn" ${act('refreshValues')}>Read live pages</button></div><p class="reading" id="state">Saved data and supplied text · Check all values before adding. Missing data does not mean “no”.</p>${ids
+  $('#review').innerHTML = `<div class="between"><h3>${esc(k)}</h3><button class="btn" ${act(tavilyReady() ? 'webSuggest' : 'refreshValues')}>${tavilyReady() ? 'Search the web again' : 'Read live pages'}</button></div><p class="reading" id="state">Saved data and supplied text · Check all values before adding. Missing data does not mean “no”.</p>${ids
     .map((n) => {
       const p = byId(n);
       const fromText = extract(rawText(p), k);
@@ -70,6 +70,53 @@ function lookup() {
     'commitAttr',
   )}>${keys().includes(k) ? 'Show row' : 'Add to comparison'}</button>`;
   $('#review').scrollIntoView({ block: 'start', behavior: 'smooth' });
+  if (tavilyReady()) webSuggest(null);
+}
+
+/** Asks Tavily for each product's value of the current row and fills empty fields as suggestions. */
+async function webSuggest(button) {
+  // Automatic run: only empty fields. "Search again": also refresh earlier web suggestions, never your own values.
+  const again = button instanceof Element;
+  if (again) button.disabled = true;
+  const k = state.lookupKey;
+  const todo = state.ids.filter((n) => {
+    const el = $('#value' + n);
+    const fromWeb = ($('#origin' + n)?.textContent ?? '').startsWith('Web suggestion');
+    return el && !el.readOnly && (!el.value || (again && fromWeb));
+  });
+  if (!todo.length) {
+    if (button instanceof Element) button.disabled = false;
+    return;
+  }
+  $('#state').textContent = 'Searching the web with Tavily…';
+  for (const n of todo) if ($('#origin' + n)) $('#origin' + n).textContent = 'Searching…';
+  try {
+    const { values } = await research('attribute', {
+      attribute: k,
+      products: todo.map((n) => ({ id: String(n), brand: byId(n).brand, name: byId(n).name, url: byId(n).url })),
+    });
+    let count = 0;
+    for (const n of todo) {
+      const el = $('#value' + n);
+      const tag = $('#origin' + n);
+      if (!el?.isConnected) return;
+      const r = values?.[String(n)] ?? {};
+      const text = [r.answer, ...(r.sources ?? []).map((x) => x.snippet)].filter(Boolean).join('\n');
+      const suggestion = extract(text, k) || (r.answer || '').replace(/\s+/g, ' ').slice(0, 140);
+      const src = r.sources?.[0];
+      if (suggestion) {
+        el.value = suggestion;
+        count++;
+        tag.innerHTML = 'Web suggestion · check' + (src ? ` · <a href="${esc(src.url)}" target="_blank" rel="noopener noreferrer">${esc(src.domain)} ↗</a>` : '');
+      } else tag.textContent = el.value ? 'Saved value' : 'Nothing found · enter your own value';
+    }
+    $('#state').textContent = `${count} web suggestion${count === 1 ? '' : 's'}. Check each value or type your own before adding.`;
+  } catch (err) {
+    $('#state').textContent = err.message;
+    for (const n of todo) if ($('#origin' + n)?.textContent === 'Searching…') $('#origin' + n).textContent = 'Unverified';
+  } finally {
+    if (button instanceof Element) button.disabled = false;
+  }
 }
 
 async function refreshValues(button) {
@@ -196,5 +243,5 @@ function commitAttr() {
 }
 
 export function initAttribute() {
-  register({ attribute, refreshValues, extractAI, commitAttr });
+  register({ attribute, refreshValues, extractAI, commitAttr, webSuggest });
 }

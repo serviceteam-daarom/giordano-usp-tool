@@ -250,3 +250,25 @@ async function adminUsers(body) {
 export const inviteUser = (email, fullName, role) => adminUsers({ action: 'invite', email, full_name: fullName, role });
 export const newSignInLink = (userId) => adminUsers({ action: 'link', user_id: userId });
 export const deleteUser = (userId) => adminUsers({ action: 'delete', user_id: userId });
+
+// Web research with Tavily (server side; the key stays in Vault).
+export async function research(action, payload = {}) {
+  const { data, error } = await supabase.functions.invoke('research', { body: { action, ...payload } });
+  if (error) {
+    let message = 'Web search is not available right now.';
+    try {
+      message = (await error.context.json()).error || message;
+    } catch {
+      // keep the general message
+    }
+    throw new Error(message);
+  }
+  return data;
+}
+
+/** Several fields from one product text in a single AI request. */
+export async function aiFields(text, fields) {
+  const { data, error } = await supabase.functions.invoke('ai-extract', { body: { fields, items: [{ id: 'p', text: text.slice(0, 4000) }] } });
+  if (error) throw error;
+  return data?.fields ?? {};
+}

@@ -79,7 +79,17 @@ export function createClient() {
     storage: { from: () => ({ upload: async () => ({ error: null }), getPublicUrl: () => ({ data: { publicUrl: '' } }) }) },
     functions: {
       invoke: async (name, { body } = {}) =>
-        name === 'admin-users'
+        name === 'research'
+          ? {
+              data:
+                body.action === 'competitors'
+                  ? { companies: [{ name: 'Plasteggtray Co', domain: 'plasteggtray.example', url: 'https://plasteggtray.example/', country: 'Spain', note: 'Reusable 30-cell trays for farms' }, { name: 'Hatchpack', domain: 'hatchpack.example', url: 'https://hatchpack.example/', country: 'Netherlands', note: 'Hatchery trays and crates' }] }
+                  : body.action === 'product'
+                    ? { url: 'https://plasteggtray.example/trays/pt-30', title: 'PT-30 Egg Tray | Plasteggtray Co', text: 'PT-30 egg tray. Tray weight: 132 g. 30 eggs per tray. Material: recycled PP. Size 300 x 300 x 48 mm. UV stabilised.' }
+                    : { values: Object.fromEntries(body.products.map((p) => [p.id, { answer: 'The ' + p.name + ' is UV-stabilised according to the product page.', sources: [{ url: 'https://example.com/p', domain: 'example.com', title: 'x', snippet: 'UV stabilised plastic' }] }])) },
+              error: null,
+            }
+          : name === 'admin-users'
           ? { data: { link: 'https://mock.supabase.co/auth/v1/verify?token=demo&type=' + (body.action === 'invite' ? 'invite' : 'recovery'), email: body.email ?? 'sales@giordanoglobal.com' }, error: null }
           : { data: null, error: { message: 'Not available in mock mode' } },
     },
