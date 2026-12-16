@@ -249,3 +249,4 @@ async function adminUsers(body) {
 
 export const inviteUser = (email, fullName, role) => adminUsers({ action: 'invite', email, full_name: fullName, role });
 export const newSignInLink = (userId) => adminUsers({ action: 'link', user_id: userId });
+export const deleteUser = (userId) => adminUsers({ action: 'delete', user_id: userId });

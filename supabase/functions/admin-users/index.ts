@@ -113,19 +113,45 @@ Deno.serve(async (req) => {
     const role = typeof body.role === 'string' && ROLES.includes(body.role) ? body.role : 'editor';
     if (!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(email) || email.length > 254) return json(req, { error: 'Enter a valid email address' }, 400);
 
-    const { data, error } = await admin.auth.admin.generateLink({
-      type: 'invite',
-      email,
-      options: { data: { full_name: fullName }, redirectTo },
-    });
-    if (error || !data?.user) {
-      const msg = String(error?.message ?? '');
+    const explain = (msg: string) => {
       if (/already|registered|exists/i.test(msg)) return json(req, { error: 'This person already has an account. Use "New sign-in link" in the team list.' }, 409);
       if (/domain|allowed|database error/i.test(msg)) return json(req, { error: 'Only @daar-om.nl and @giordanoglobal.com addresses can be invited.' }, 400);
-      return json(req, { error: 'Could not create the invitation' }, 500);
+      return null;
+    };
+    const setProfile = (id: string) => admin.from('profiles').update({ role, full_name: fullName || null }).eq('id', id);
+
+    // 1. Send the invitation by email (works once custom SMTP is set up in Supabase).
+    const sent = await admin.auth.admin.inviteUserByEmail(email, { data: { full_name: fullName }, redirectTo });
+    if (!sent.error && sent.data?.user) {
+      await setProfile(sent.data.user.id);
+      return json(req, { emailed: true, email });
     }
-    await admin.from('profiles').update({ role, full_name: fullName || null }).eq('id', data.user.id);
-    return json(req, { link: data.properties.action_link, email });
+    const sendError = String(sent.error?.message ?? '');
+    const known = explain(sendError);
+    if (known) return known;
+
+    // 2. Email could not be sent: return a link the admin can share instead.
+    const { data: existing } = await admin.from('profiles').select('id').eq('email', email).maybeSingle();
+    const { data, error } = existing
+      ? await admin.auth.admin.generateLink({ type: 'recovery', email, options: { redirectTo } })
+      : await admin.auth.admin.generateLink({ type: 'invite', email, options: { data: { full_name: fullName }, redirectTo } });
+    if (error || !data?.user) return explain(String(error?.message ?? '')) ?? json(req, { error: 'Could not create the invitation' }, 500);
+    await setProfile(data.user.id);
+    return json(req, { emailed: false, link: data.properties.action_link, email, reason: sendError.slice(0, 160) });
+  }
+
+  if (body.action === 'delete') {
+    const userId = typeof body.user_id === 'string' ? body.user_id : '';
+    const { data: me } = await auth.client.auth.getUser();
+    if (!userId || userId === me?.user?.id) return json(req, { error: 'You cannot delete your own account' }, 400);
+    const { data: target } = await admin.from('profiles').select('role').eq('id', userId).maybeSingle();
+    if (target?.role === 'admin') {
+      const { count } = await admin.from('profiles').select('id', { count: 'exact', head: true }).eq('role', 'admin').eq('disabled', false);
+      if ((count ?? 0) <= 1) return json(req, { error: 'Keep at least one admin' }, 400);
+    }
+    const { error } = await admin.auth.admin.deleteUser(userId);
+    if (error) return json(req, { error: 'Could not delete this account' }, 500);
+    return json(req, { deleted: true });
   }
 
   if (body.action === 'link') {
