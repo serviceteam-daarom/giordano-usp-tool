@@ -383,6 +383,7 @@ create table public.api_credentials (
 -- No policies: the table is only reachable through the functions below.
 alter table public.api_credentials enable row level security;
 revoke all on public.api_credentials from anon, authenticated;
+grant select on public.api_credentials to service_role;
 
 create or replace function public.list_api_credentials()
 returns table (provider text, display_name text, model text, key_hint text, is_preferred boolean, updated_at timestamptz)

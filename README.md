@@ -71,7 +71,7 @@ npm run dev           # tegen je echte Supabase-project
    ```
    Of draai de workflow **Supabase (database and functions)** in GitHub Actions (zie het bestand voor de benodigde secrets).
 3. Authentication instellingen in het dashboard:
-   - **Sign In / Providers > Email**: aan, *Confirm email* aan, minimale wachtwoordlengte 12.
+   - **Sign In / Providers > Email**: aan, *Confirm email* aan, minimale wachtwoordlengte 12, eis letters en cijfers, Secure password change aan.
    - **Hooks > Before User Created**: kies de Postgres-functie `public.hook_before_user_created`. (De database blokkeert andere domeinen ook zonder deze hook; met de hook krijgt de gebruiker een duidelijke melding.)
    - **URL Configuration**: Site URL `https://serviceteam-daarom.github.io/giordano-usp-tool/` en dezelfde URL bij Redirect URLs.
    - **SMTP**: stel een eigen mailserver in. Zonder eigen SMTP stuurt Supabase alleen mail naar leden van het Supabase-team en maximaal 2 per uur, dus bevestigings- en resetmails komen dan niet aan. Gratis opties: Brevo, Resend of MailerSend.

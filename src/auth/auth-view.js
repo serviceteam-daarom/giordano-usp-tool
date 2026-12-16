@@ -27,7 +27,7 @@ const screens = {
     body:
       field('Full name', 'id="name" required maxlength="80" autocomplete="name"') +
       field('Work email', 'type="email" id="email" required maxlength="254" autocomplete="username" inputmode="email"') +
-      field(`Password · at least ${MIN_PASSWORD} characters`, `type="password" id="password" required minlength="${MIN_PASSWORD}" maxlength="128" autocomplete="new-password"`) +
+      field(`Password · at least ${MIN_PASSWORD} characters, letters and digits`, `type="password" id="password" required minlength="${MIN_PASSWORD}" maxlength="128" autocomplete="new-password"`) +
       field('Repeat password', `type="password" id="password2" required minlength="${MIN_PASSWORD}" maxlength="128" autocomplete="new-password"`),
     submit: 'Create account',
     foot: `Already have an account? ${linkButton('Sign in', 'authMode', 'signin')}`,
