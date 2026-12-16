@@ -7,6 +7,8 @@ import { readPage, aiExtract } from '../data/api.js';
 import { snapshot, go } from './workspace.js';
 import { source, requireEdit } from './common.js';
 
+const AI_PROVIDERS = ['anthropic', 'openai', 'openrouter'];
+
 function attribute(k = '') {
   if (typeof k !== 'string') k = '';
   if (!requireEdit()) return;
@@ -14,7 +16,7 @@ function attribute(k = '') {
   const opts = [...extraNames, ...fieldNames]
     .filter((x) => !keys().includes(x))
     .sort((a, b) => ids.filter((n) => base(byId(n), b)).length - ids.filter((n) => base(byId(n), a)).length);
-  const aiReady = state.credentials.some((c) => c.is_preferred && ['anthropic', 'openai'].includes(c.provider));
+  const aiReady = state.credentials.some((c) => c.is_preferred && AI_PROVIDERS.includes(c.provider));
   openBox(
     'Add an attribute',
     `<p class="muted">Describe what you want to compare. Try “Does it have UV protection?” or “tray height”.</p><form id="findattr"><input id="attr" required maxlength="75" autocomplete="off" placeholder="What should we compare?" value="${esc(
@@ -127,7 +129,7 @@ async function extractAI(button) {
   button.disabled = true;
   let count = 0;
   try {
-    const server = state.credentials.some((c) => c.is_preferred && ['anthropic', 'openai'].includes(c.provider));
+    const server = state.credentials.some((c) => c.is_preferred && AI_PROVIDERS.includes(c.provider));
     if (server) {
       status.textContent = 'Asking the AI provider…';
       const { values } = await aiExtract(

@@ -8,11 +8,13 @@ import { signOut } from '../auth/session.js';
 import { render } from './workspace.js';
 import { errorText } from './common.js';
 import { config, domainList } from '../config.js';
+import { loadOpenRouterModels, isFree, priceLabel } from '../data/openrouter.js';
 
 const PROVIDERS = [
   { id: 'tavily', name: 'Tavily', description: 'Web search and product research', ai: false },
   { id: 'openai', name: 'OpenAI', description: 'GPT models', ai: true },
   { id: 'anthropic', name: 'Anthropic', description: 'Claude models', ai: true },
+  { id: 'openrouter', name: 'OpenRouter', description: 'Hundreds of models in one key, including free ones', ai: true },
   { id: 'other', name: 'Other AI', description: 'Custom provider and model', ai: true },
 ];
 const ROLE_TEXT = {
@@ -161,7 +163,82 @@ async function signInLink(id, button) {
   }
 }
 
+function openRouterCredential() {
+  const saved = state.credentials.find((c) => c.provider === 'openrouter');
+  let selected = saved?.model || 'openrouter/free';
+  openBox(
+    'OpenRouter',
+    `<form autocomplete="off"><p class="muted">One key gives access to many models. Free models cost nothing but have rate limits and may log prompts for training. Create a key at openrouter.ai under Keys.</p><label for="api">${
+      saved ? 'Replace API key' : 'API key'
+    }</label><div class="keyfield"><input autocomplete="off" spellcheck="false" autocapitalize="off" type="password" maxlength="1600" id="api" placeholder="${
+      saved ? 'Leave blank to keep the saved key' : 'sk-or-v1-…'
+    }"><button type="button" class="circle" aria-label="Show or hide API key" ${act('revealKey')}>${icon('eye')}</button></div><label>Model</label><div class="flex wrap"><input type="search" id="modelsearch" placeholder="Search models" aria-label="Search models" style="flex:1"><label class="flex" style="margin:0"><input type="checkbox" id="freeonly" style="width:auto" checked> Free only</label></div><select id="model" size="8" aria-label="Model"><option>Loading models from OpenRouter…</option></select><p class="reading" id="modelinfo"></p><label class="flex"><input type="checkbox" style="width:auto" id="prefer" ${
+      saved?.is_preferred || !state.credentials.some((c) => c.is_preferred) ? 'checked' : ''
+    }> Use as preferred AI provider</label><p class="error" role="alert"></p><div class="between"><button class="primary">Save key</button>${
+      saved ? `<button type="button" class="danger" ${act('removeKey', 'openrouter')}>Remove key</button>` : ''
+    }</div></form>`,
+  );
+  const form = $('#modal form');
+  const select = $('#model');
+  const info = $('#modelinfo');
+  let models = [];
+  const fill = () => {
+    const q = $('#modelsearch').value.trim().toLowerCase();
+    const free = $('#freeonly').checked;
+    const list = models.filter((m) => (!free || isFree(m)) && (!q || (m.id + ' ' + m.name).toLowerCase().includes(q)));
+    if (selected && !list.some((m) => m.id === selected)) {
+      const current = models.find((m) => m.id === selected);
+      if (current) list.unshift(current);
+    }
+    select.innerHTML = list.length
+      ? list.map((m) => `<option value="${esc(m.id)}" ${m.id === selected ? 'selected' : ''}>${esc(m.name)} · ${esc(priceLabel(m))}</option>`).join('')
+      : '<option disabled>No models match</option>';
+    const chosen = models.find((m) => m.id === selected);
+    info.textContent = chosen
+      ? `${chosen.id} · ${priceLabel(chosen)}${chosen.context ? ' · ' + Math.round(chosen.context / 1000) + 'k context' : ''}`
+      : `${models.filter(isFree).length} free of ${models.length} models, live from OpenRouter.`;
+  };
+  select.onchange = () => {
+    selected = select.value;
+    fill();
+  };
+  $('#modelsearch').oninput = fill;
+  $('#freeonly').onchange = fill;
+  loadOpenRouterModels()
+    .then((list) => {
+      models = list;
+      if (form.isConnected) fill();
+    })
+    .catch((err) => {
+      select.innerHTML = '<option disabled>Model list unavailable</option>';
+      info.textContent = err.message + ' The saved model stays selected.';
+    });
+
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    const key = $('#api').value.trim();
+    const msg = form.querySelector('.error');
+    if (!key && !saved) {
+      msg.textContent = 'Enter your OpenRouter API key.';
+      return;
+    }
+    form.querySelector('.primary').disabled = true;
+    try {
+      await saveCredential({ provider: 'openrouter', name: 'OpenRouter', model: selected, key, preferred: $('#prefer').checked });
+      $('#api').value = '';
+      await loadCredentials();
+      closeModal();
+      render();
+      notice('OpenRouter saved securely');
+    } catch (err) {
+      msg.textContent = errorText(err, 'Could not save the key.');
+      form.querySelector('.primary').disabled = false;
+    }
+  };
+}
+
 function credential(providerId) {
+  if (providerId === 'openrouter') return openRouterCredential();
   const p = PROVIDERS.find((x) => x.id === providerId);
   const saved = state.credentials.find((c) => c.provider === providerId);
   openBox(

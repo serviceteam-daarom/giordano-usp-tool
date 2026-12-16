@@ -16,7 +16,7 @@ function csp(supabaseUrl) {
     "style-src 'self' 'unsafe-inline'",
     `img-src 'self' data: blob: https://${host}`,
     "font-src 'self'",
-    `connect-src 'self' https://${host} wss://${host}`,
+    `connect-src 'self' https://${host} wss://${host} https://openrouter.ai`,
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",
