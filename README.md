@@ -66,7 +66,7 @@ npm run dev           # tegen je echte Supabase-project
    ```bash
    supabase link --project-ref <project-ref>
    supabase db push
-   supabase functions deploy read-page ai-extract admin-users
+   supabase functions deploy read-page ai-extract admin-users research
    supabase secrets set ALLOWED_ORIGINS=https://serviceteam-daarom.github.io,http://localhost:5173
    ```
    Of draai de workflow **Supabase (database and functions)** in GitHub Actions (zie het bestand voor de benodigde secrets).
@@ -86,7 +86,10 @@ npm run dev           # tegen je echte Supabase-project
 2. **Settings > Secrets and variables > Actions > Variables**: `VITE_SUPABASE_URL` en `VITE_SUPABASE_PUBLISHABLE_KEY` (Project Settings > API Keys in Supabase).
 3. Push naar `main`. De workflow **Deploy to GitHub Pages** bouwt en publiceert.
 
-### 3. AI-sleutels (optioneel)
+### 3. Tavily en AI-sleutels (optioneel)
+
+Met een **Tavily**-sleutel (Settings > API providers) zoekt de tool zelf concurrerende bedrijven (knop *Competitor*), vindt per bedrijf het vergelijkbare product en vult het formulier, en stelt bij *Add attribute* automatisch waarden voor. Alles blijft aanpasbaar; je kunt altijd je eigen waarde invullen. Met een AI-provider erbij worden bedrijvenlijst en productvelden nauwkeuriger.
+
 
 Een admin vult in de tool bij **Settings > API providers** een sleutel in voor OpenRouter, Anthropic of OpenAI en kiest een voorkeursprovider. Bij OpenRouter kies je het model uit een live lijst (filter "Free only"); `openrouter/free` kiest zelf een gratis model. Gratis modellen hebben limieten en sommige aanbieders gebruiken de prompts voor training, dus stop er geen vertrouwelijke klantdata in. Daarna werkt **Extract with AI** bij het toevoegen van attributen. Zie [SECURITY.md](SECURITY.md) voor hoe dat is afgeschermd.
 

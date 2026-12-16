@@ -31,3 +31,7 @@ export const byId = (id) => state.products.find((p) => p.id === id);
 export const products = () => state.ids.map(byId).filter(Boolean);
 export const ownProducts = () => state.products.filter((p) => p.own);
 export const rawText = (p) => state.rawCache.get(p.id) ?? p.raw ?? '';
+
+const AI = ['anthropic', 'openai', 'openrouter'];
+export const tavilyReady = () => state.credentials.some((c) => c.provider === 'tavily');
+export const aiReady = () => state.credentials.some((c) => c.is_preferred && AI.includes(c.provider));

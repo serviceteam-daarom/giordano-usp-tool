@@ -11,7 +11,7 @@ import { config, domainList } from '../config.js';
 import { loadOpenRouterModels, isFree, priceLabel } from '../data/openrouter.js';
 
 const PROVIDERS = [
-  { id: 'tavily', name: 'Tavily', description: 'Web search and product research', ai: false },
+  { id: 'tavily', name: 'Tavily', description: 'Finds competitor companies, product pages and attribute values', ai: false },
   { id: 'openai', name: 'OpenAI', description: 'GPT models', ai: true },
   { id: 'anthropic', name: 'Anthropic', description: 'Claude models', ai: true },
   { id: 'openrouter', name: 'OpenRouter', description: 'Hundreds of models in one key, including free ones', ai: true },

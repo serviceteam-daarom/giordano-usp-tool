@@ -1,10 +1,10 @@
 import { $, esc, act, onInput, register } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import { safeUrl } from '../lib/format.js';
-import { state, byId, canEdit } from '../state.js';
+import { state, byId, canEdit, tavilyReady, aiReady } from '../state.js';
 import { openBox, closeModal, notice } from '../ui/modal.js';
 import { FIELDS, extract, get, searchText } from '../domain/attributes.js';
-import { createProduct, readPage, uploadProductImage } from '../data/api.js';
+import { createProduct, readPage, uploadProductImage, research, aiFields } from '../data/api.js';
 import { render, snapshot, go } from './workspace.js';
 import { pic, mark, source, requireEdit, errorText } from './common.js';
 
@@ -61,8 +61,9 @@ function choose(i) {
       i !== 0
         ? `<p class="muted">Suggested from your library by capacity and intended use. Select up to four alternatives.</p><button class="dark" ${act('custom')}>+ Add your own competitor</button>`
         : ''
-    }<div id="choices"></div>`,
+    }${i < 0 ? '<div class="mono" style="margin:18px 0 6px">Competitor companies · web search</div><div id="companies"></div><div class="mono" style="margin:18px 0 6px">In your library</div>' : ''}<div id="choices"></div>`,
   );
+  if (i < 0) loadCompanies();
   const rank = (p) => (p.fields['Eggs per tray'] === own.fields['Eggs per tray'] ? 2 : 0) + (own.slug !== 'xl-tray' && p.slug === 'bypc-30-cell' ? 1 : 0);
   const fill = (text) => {
     const { ids } = state;
@@ -84,18 +85,99 @@ function choose(i) {
   fill('');
 }
 
-function custom() {
+function custom(prefill = {}) {
+  if (typeof prefill !== 'object' || prefill instanceof Element) prefill = {};
   if (!requireEdit()) return;
   const inputs = FIELDS.map((f) => {
     const unit = f.label === 'Tray weight' ? ' (g)' : f.label === 'Footprint' ? ' (mm)' : '';
     const type = f.number ? `type="number" min="${f.integer ? 1 : 0.01}" step="${f.integer ? 1 : 'any'}"` : '';
     return `<label>${f.label}${unit}<input maxlength="110" id="f-${f.col}" data-label="${esc(f.label)}" ${type} ${onInput('markEdited')}></label>`;
   }).join('');
+  const finder = tavilyReady()
+    ? `<label>Find with web search</label><div class="flex"><input id="tq" maxlength="200" placeholder="Company, product name or product URL" value="${esc(prefill.query ?? '')}"><button type="button" class="dark" ${act('findProduct')}>Search</button></div><p class="reading" id="findmsg">Tavily finds the product page and fills in what it can. You can change every value.</p>`
+    : '<p class="reading">Tip: an admin can add a Tavily key in Settings to fill this form from the web.</p>';
   openBox(
     'Add competitor',
-    `<form id="newcomp"><div class="fields"><label>Brand<input required maxlength="45" id="cn" placeholder="Brand name"></label><label>Product<input required maxlength="60" id="cp" placeholder="Model name"></label></div><label>Public product URL · optional</label><input type="url" pattern="https://.+" id="cu" placeholder="https://…"><button type="button" class="btn" ${act('fetchPage')}>Read product page</button><p class="reading" id="fetchmsg">If the site blocks access, paste its specifications below.</p><label>Product specifications</label><textarea id="ct" maxlength="65000" placeholder="Paste product details or enter one attribute per line" ${onInput('fillFromText')}></textarea><label>Product photo · optional<input type="file" id="cimg" accept="image/jpeg,image/png,image/webp"></label><div class="fields">${inputs}</div><p class="error" role="alert"></p><button class="primary">Save competitor</button></form>`,
+    `<form id="newcomp">${finder}<div class="fields"><label>Brand / company<input required maxlength="45" id="cn" placeholder="Company name" value="${esc(prefill.brand ?? '')}"></label><label>Product<input required maxlength="60" id="cp" placeholder="Model name"></label></div><label>Public product URL · optional</label><input type="url" pattern="https://.+" id="cu" placeholder="https://…"><button type="button" class="btn" ${act('fetchPage')}>Read product page</button><p class="reading" id="fetchmsg">If the site blocks access, paste its specifications below.</p><label>Product specifications</label><textarea id="ct" maxlength="65000" placeholder="Paste product details or enter one attribute per line" ${onInput('fillFromText')}></textarea><label>Product photo · optional<input type="file" id="cimg" accept="image/jpeg,image/png,image/webp"></label><div class="fields">${inputs}</div><p class="error" role="alert"></p><button class="primary">Save competitor</button></form>`,
   );
   $('#newcomp').onsubmit = saveCompetitor;
+  if (prefill.domain) findProduct(null, prefill);
+}
+
+/** Cleans a page title into a product name. */
+function productName(title, brand) {
+  let t = String(title || '').split(/\s[|·–-]\s/)[0].trim();
+  if (brand) t = t.replace(new RegExp('^' + brand.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*', 'i'), '');
+  return t.slice(0, 60);
+}
+
+async function findProduct(button, prefill = {}) {
+  const msg = $('#findmsg');
+  if (!msg) return;
+  const q = prefill.domain ? prefill.brand : $('#tq').value.trim();
+  if (!q) {
+    msg.textContent = 'Enter a company, product name or URL first.';
+    return;
+  }
+  if (button) button.disabled = true;
+  msg.textContent = prefill.domain ? `Searching ${prefill.domain} for a comparable tray…` : 'Searching the web…';
+  try {
+    const own = byId(state.ids[0]);
+    const isUrl = /^https:\/\//.test(q);
+    const page = await research('product', isUrl ? { url: q } : { query: q, domain: prefill.domain, eggs: own?.fields['Eggs per tray'] });
+    if (!$('#ct')) return;
+    $('#ct').value = page.text;
+    if (page.url && !$('#cu').value) $('#cu').value = page.url;
+    if (!$('#cn').value) $('#cn').value = (prefill.brand || '').slice(0, 45);
+    if (!$('#cp').value) $('#cp').value = productName(page.title, $('#cn').value);
+    fillFromText();
+    let filled = FIELDS.filter((f) => $('#f-' + f.col).value).length;
+    if (aiReady()) {
+      const empty = FIELDS.filter((f) => !$('#f-' + f.col).value && !$('#f-' + f.col).dataset.edited).map((f) => f.label);
+      if (empty.length) {
+        msg.textContent = 'Page found. AI is reading the specifications…';
+        const values = await aiFields(page.text, empty).catch(() => ({}));
+        for (const f of FIELDS) {
+          const el = $('#f-' + f.col);
+          const v = values[f.label];
+          if (!el || !v || el.value || el.dataset.edited) continue;
+          el.value = f.number ? parseFloat(String(v).replace(',', '.')) || '' : v;
+          if (el.value) filled++;
+        }
+      }
+    }
+    msg.textContent = `Found ${page.url ? new URL(page.url).hostname.replace(/^www\./, '') : 'a page'}. ${filled} of ${FIELDS.length} fields filled. Check the values and add your own where needed.`;
+  } catch (err) {
+    msg.textContent = err.message;
+  } finally {
+    if (button) button.disabled = false;
+  }
+}
+
+let companyCache = null;
+async function loadCompanies() {
+  const box = $('#companies');
+  if (!box) return;
+  if (!tavilyReady()) {
+    box.innerHTML = '<p class="reading">An admin can add a Tavily key in Settings to get competitor companies from the web.</p>';
+    return;
+  }
+  const own = byId(state.ids[0]);
+  const known = [...new Set(state.products.map((p) => p.url && new URL(p.url).hostname.replace(/^www\./, '')).filter(Boolean))];
+  box.innerHTML = '<p class="reading">Searching the web for competitor companies…</p>';
+  try {
+    companyCache ??= (await research('competitors', { eggs: own?.fields['Eggs per tray'], intended_use: own?.fields['Intended use'], known_domains: known })).companies ?? [];
+    if (!box.isConnected) return;
+    box.innerHTML =
+      companyCache
+        .map(
+          (c, n) =>
+            `<button class="option" ${act('companyProduct', n)}><span class="swatch">${esc(c.name.slice(0, 2))}</span><span><small>${esc(c.domain)}${c.country ? ' · ' + esc(c.country) : ''}</small>${esc(c.name)}<small>${esc(c.note || '')}</small></span><em>Find product</em></button>`,
+        )
+        .join('') || '<p class="reading">No new competitor companies found.</p>';
+  } catch (err) {
+    if (box.isConnected) box.innerHTML = `<p class="reading">${esc(err.message)}</p>`;
+  }
 }
 
 function fillFromText() {
@@ -174,6 +256,11 @@ export function initProducts() {
       choose(i);
     },
     custom,
+    findProduct,
+    companyProduct: (n) => {
+      const c = companyCache?.[n];
+      if (c) custom({ brand: c.name, domain: c.domain, query: c.name });
+    },
     fillFromText,
     fetchPage,
     markEdited: (el) => (el.dataset.edited = '1'),

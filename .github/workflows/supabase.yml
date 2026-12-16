@@ -21,4 +21,4 @@ jobs:
           version: latest
       - run: supabase link --project-ref "${{ vars.SUPABASE_PROJECT_REF }}"
       - run: supabase db push
-      - run: supabase functions deploy read-page ai-extract admin-users
+      - run: supabase functions deploy read-page ai-extract admin-users research
