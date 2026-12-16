@@ -1,0 +1,472 @@
+@keyframes drift {
+  50% {
+    translate: 0 -8px;
+  }
+}
+@media (max-height: 600px) and (min-width: 761px) {
+  .dock {
+    gap: 5px;
+    width: 61px;
+  }
+  .dock .navitem span {
+    display: none;
+  }
+  .dock button,
+  .dock .plus {
+    height: min(11vh, 43px);
+    width: min(11vh, 43px);
+  }
+}
+@media (min-width: 761px) and (max-width: 1130px) {
+  .workspace {
+    padding-left: 111px;
+    padding-right: 24px;
+  }
+  .controls {
+    gap: 13px;
+  }
+  .title .actions {
+    gap: 14px;
+  }
+  .title .actions .btn,
+  .title .actions .primary {
+    font-size: 12px;
+  }
+  .sheet th:first-child {
+    width: 150px;
+  }
+  .dock {
+    left: 14px;
+  }
+  .title h1 {
+    font-size: 34px;
+  }
+  .entry {
+    padding: 21px;
+  }
+  .entry .brand {
+    margin-bottom: 32px;
+  }
+  .poster h1 {
+    font-size: 9.6vw;
+  }
+  .poster .mono {
+    font-size: 9px;
+  }
+  .motion span {
+    display: none;
+  }
+  .sheet .prod {
+    font-size: 15px;
+  }
+}
+@media (max-width: 760px) {
+  .workspace {
+    padding: 14px 0 55px;
+    width: 94%;
+  }
+  .identity {
+    margin-bottom: 24px;
+  }
+  .dock {
+    display: none;
+    left: 11px;
+    gap: clamp(3px, 1vh, 12px);
+    max-height: 96dvh;
+  }
+  .navopen .dock {
+    display: flex;
+  }
+  .navopen:before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    background: #102e4c44;
+    backdrop-filter: blur(2px);
+  }
+  .mobileMenu {
+    display: grid;
+  }
+  .brand {
+    font-size: 17px;
+    gap: 6px;
+  }
+  .brand img {
+    width: 40px;
+  }
+  .identity .actions {
+    gap: 6px;
+  }
+  .identity .circle,
+  .identity .profile {
+    width: 35px;
+    height: 35px;
+  }
+  .identity .actions .circle:first-of-type {
+    display: none;
+  }
+  .account {
+    display: none;
+  }
+  .controls {
+    gap: 12px;
+  }
+  .controls button {
+    padding: 8px 0;
+  }
+  .controls button.miniCircle {
+    width: 31px;
+    height: 31px;
+  }
+  .title {
+    display: block;
+  }
+  .title .actions {
+    gap: 18px;
+    margin-top: 12px;
+  }
+  .title .actions button,
+  .line .btn,
+  .report .btn {
+    padding: 0;
+  }
+  .title h1 {
+    font-size: 32px;
+  }
+  .title .actions button {
+    font-size: 12px;
+  }
+  .title .actions .actiondot {
+    width: 32px;
+    height: 32px;
+  }
+  .sheet td,
+  .sheet th {
+    padding: 11px 6px;
+    font-size: 12px;
+  }
+  .sheet th:first-child {
+    width: 25vw;
+  }
+  .sheet .prod {
+    font-size: 14px;
+  }
+  .sheet .pin {
+    font-size: 11px;
+  }
+  .sheet .val {
+    font-size: 12px;
+  }
+  .sheet .photo {
+    height: 76px;
+  }
+  .sheet .logos {
+    font-size: 10px;
+  }
+  .login {
+    grid-template-columns: 1fr;
+    display: block;
+    padding: 7px;
+  }
+  .poster {
+    min-height: 0;
+    height: clamp(222px, 34svh, 345px);
+    border-radius: 16px;
+  }
+  .poster h1 {
+    font-size: clamp(43px, 11vw, 61px);
+    bottom: 9%;
+  }
+  .poster > img {
+    width: 49px;
+    top: 9%;
+  }
+  .poster .mono,
+  .motion span {
+    display: none;
+  }
+  .stage {
+    height: 111%;
+    width: auto;
+    top: 49%;
+    left: 61%;
+  }
+  .motion {
+    right: 4%;
+  }
+  .motion button {
+    width: 33px;
+    height: 33px;
+  }
+  .entry {
+    padding: 21px;
+  }
+  .entry form {
+    max-width: 410px;
+  }
+  .entry .brand {
+    display: none;
+  }
+  .entry h1 {
+    font-size: 34px;
+  }
+  .entry .muted {
+    margin: 6px 0 15px;
+    font-size: 13px;
+  }
+  .entry input {
+    padding: 11px;
+  }
+  .entry .primary {
+    margin: 15px 0 10px;
+    font-size: 14px;
+  }
+  .entry .actiondot {
+    width: 45px;
+    height: 45px;
+  }
+  .entry label {
+    margin: 11px 0 0;
+  }
+  .settings .start {
+    display: block;
+    padding: 17px;
+  }
+  .settings .start button {
+    margin-top: 12px;
+  }
+  .settings .row {
+    gap: 9px;
+    flex-wrap: wrap;
+    padding: 16px 0;
+  }
+  .settings .row .mark {
+    display: none;
+  }
+  .settings .row .titleline {
+    max-width: 67%;
+  }
+  .settings .row .end {
+    margin-left: auto;
+  }
+  .settings .row .state {
+    display: none;
+  }
+  .settings .row .circle {
+    margin-left: 2px;
+    width: 36px;
+    height: 36px;
+  }
+  .settings h3 {
+    font-size: 16px;
+  }
+  .settings p {
+    font-size: 12px;
+  }
+  .settings .row .activecheck {
+    display: block;
+    margin-left: 0;
+    margin-top: 3px;
+  }
+  .settings .row .primary {
+    font-size: 12px;
+  }
+  .settings .row .activecheck svg {
+    height: 12px;
+  }
+  .settings .row select {
+    max-width: 140px;
+  }
+  .sheet {
+    max-height: 80dvh;
+  }
+  .report .copy {
+    font-size: 11px;
+    white-space: normal;
+    max-width: 104px;
+  }
+  .navopen .dock .plus {
+    width: 44px;
+    height: 44px;
+  }
+}
+@media (max-height: 540px) and (max-width: 760px) {
+  .dock .navitem span {
+    display: none;
+  }
+  .dock button,
+  .navopen .dock .plus {
+    width: 11vh;
+    height: 11vh;
+  }
+}
+@media (max-width: 385px) {
+  .controls {
+    gap: 7px;
+  }
+  .controls button,
+  .controls label {
+    font-size: 11px;
+  }
+  .brand span {
+    padding-left: 6px;
+  }
+  .identity .brand {
+    font-size: 15px;
+  }
+  .identity .circle,
+  .identity .profile {
+    width: 31px;
+    height: 31px;
+  }
+  .title h1 {
+    font-size: 29px;
+  }
+  .controls .mobile {
+    margin: 0;
+  }
+  .settings .row .titleline {
+    max-width: 65%;
+  }
+}
+@media print {
+  .workspace {
+    width: 100%;
+    padding: 0;
+  }
+  .dock,
+  .identity,
+  .controls,
+  .circle,
+  .title button,
+  .report button,
+  .hint,
+  .sheet tfoot {
+    display: none !important;
+  }
+  .sheet {
+    max-height: none;
+    overflow: visible;
+  }
+}
+.sheet .briefjump {
+  display: flex;
+  justify-content: start;
+  gap: 6px;
+  color: #114984;
+  font-size: 12px;
+  margin-top: 8px;
+}
+.briefjump svg {
+  width: 14px;
+}
+.sheet .briefjump:hover {
+  color: var(--red);
+}
+.sheet thead .stack {
+  width: auto;
+  height: auto;
+  margin-bottom: 6px;
+}
+.sheet thead .stack svg {
+  width: 28px;
+  height: 28px;
+}
+.dock .navitem:last-child button:hover {
+  background: #34526a;
+  color: #fff;
+}
+.dock .navitem:last-child button.on {
+  background: #fff;
+  color: #123250;
+}
+.controls .mobile {
+  display: none;
+}
+.settings .row .titleline {
+  min-width: 0;
+}
+.stage canvas {
+  touch-action: none;
+}
+.sheet .tag {
+  font-weight: 500;
+}
+.settings input[type="checkbox"] {
+  accent-color: #123250;
+}
+@media (max-width: 720px) {
+  .controls .mobile {
+    display: inline-flex;
+  }
+  .sheet .briefjump {
+    font-size: 10px;
+    gap: 1px;
+    text-align: left;
+  }
+  .briefjump svg {
+    display: none;
+  }
+  .sheet thead .stack {
+    display: none;
+  }
+  .sheet thead tr:first-child th:first-child {
+    padding-top: 7px;
+  }
+  .tag {
+    white-space: normal;
+  }
+  .sheet h3 {
+    line-height: 1.1;
+  }
+  .sheet thead tr:first-child th {
+    padding-top: 8px;
+  }
+  .title .actions:empty {
+    display: none;
+  }
+  .settings .row .state.positive {
+    display: inline-flex;
+    font-size: 10px;
+  }
+  .settings .row .titleline {
+    max-width: 57%;
+  }
+}
+@media (min-width: 721px) and (max-width: 760px) {
+  .sheet table {
+    min-width: var(--w);
+    width: 100%;
+  }
+  .sheet th:first-child {
+    width: 156px;
+  }
+  .sheet .mono .deskonly {
+    display: inline;
+  }
+  .title .actions {
+    margin-top: 14px;
+  }
+  .identity .actions .circle:first-of-type {
+    display: grid;
+  }
+}
+@media (max-width: 390px) {
+  .stage {
+    width: 89%;
+    height: auto;
+    max-height: 111%;
+    left: 58%;
+  }
+}
+@media (max-height: 650px) {
+  .dock {
+    gap: 4px;
+  }
+  .dock button,
+  .dock .plus {
+    width: min(42px, 11vh);
+    height: min(42px, 11vh);
+  }
+}

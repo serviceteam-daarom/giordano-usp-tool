@@ -1,0 +1,468 @@
+@keyframes rise {
+  from {
+    transform: translateY(12px);
+    opacity: 0;
+  }
+}
+@keyframes bob {
+  50% {
+    transform: translate(1%, -4%) rotate(-4deg);
+  }
+}
+@media (max-width: 950px) {
+  .deskonly {
+    display: none;
+  }
+  .title .actions {
+    gap: 6px;
+  }
+  .dock button {
+    padding: 13px 12px;
+  }
+  .entry {
+    padding: 24px;
+  }
+  .sheet th:first-child {
+    width: 165px;
+  }
+  .controls {
+    gap: 3px;
+  }
+  .controls button {
+    padding: 9px;
+  }
+  .photo {
+    height: 112px;
+  }
+  .prod {
+    font-size: 17px;
+  }
+}
+@media (max-width: 720px) {
+  .login {
+    display: block;
+    padding: 8px;
+  }
+  .poster {
+    min-height: 0;
+    height: 29dvh;
+    border-radius: 18px;
+  }
+  .poster > img {
+    width: 49px;
+    top: 10%;
+  }
+  .poster h1 {
+    font-size: clamp(46px, 13vw, 70px);
+  }
+  .art {
+    width: 74%;
+    left: 23%;
+  }
+  .poster .mono {
+    display: none;
+  }
+  .entry {
+    padding: 22px 19px;
+  }
+  .entry .brand {
+    display: none;
+  }
+  .entry h1 {
+    font-size: 36px;
+    margin: 0 0 6px;
+  }
+  .entry label {
+    margin: 12px 0 0;
+  }
+  .entry input {
+    padding: 11px;
+  }
+  .entry .primary {
+    padding: 13px;
+    margin: 14px 0 10px;
+  }
+  .workspace {
+    width: 94%;
+    padding: 14px 0 118px;
+  }
+  .identity {
+    margin-bottom: 24px;
+  }
+  .brand {
+    font-size: 19px;
+    gap: 7px;
+  }
+  .brand span {
+    padding-left: 8px;
+  }
+  .brand img {
+    width: 42px;
+  }
+  .profile {
+    height: 36px;
+    width: 36px;
+  }
+  .identity .actions {
+    gap: 6px;
+  }
+  .mobile {
+    display: inline-flex;
+  }
+  .title {
+    display: block;
+    margin-bottom: 12px;
+  }
+  .title .actions {
+    margin-top: 14px;
+    gap: 9px;
+  }
+  .title .actions button {
+    font-size: 12px;
+    padding: 9px 13px;
+  }
+  .title h1 {
+    font-size: 34px;
+  }
+  .title .mono {
+    font-size: 10px;
+  }
+  .controls {
+    margin-bottom: 8px;
+  }
+  .controls button,
+  .controls label {
+    font-size: 12px;
+    gap: 4px;
+  }
+  .controls button {
+    padding: 8px 6px;
+  }
+  .controls .end {
+    margin-left: auto;
+  }
+  .find {
+    max-width: 100%;
+    width: 100%;
+    order: 4;
+    display: none;
+  }
+  .find.open {
+    display: flex;
+  }
+  .dock {
+    width: min(96%, 480px);
+    justify-content: space-between;
+    bottom: 12px;
+    gap: 1px;
+    border-radius: 20px;
+    padding: 6px;
+  }
+  .dock button {
+    flex-direction: column;
+    gap: 4px;
+    border-radius: 14px;
+    font-size: 10px;
+    padding: 10px 4px;
+    flex: 1;
+  }
+  .dock .plus {
+    flex: none;
+    padding: 13px 10px;
+    margin: 0;
+  }
+  .dock sup {
+    position: absolute;
+    right: 4px;
+    top: 3px;
+  }
+  .sheet {
+    border-radius: 13px;
+  }
+  .sheet table {
+    min-width: 0;
+    width: var(--mw);
+  }
+  .sheet th:first-child {
+    width: 25vw;
+    padding-left: 8px;
+  }
+  .sheet td,
+  .sheet th {
+    font-size: 12px;
+    padding: 12px 7px;
+  }
+  .pin {
+    font-size: 11px;
+    gap: 2px;
+    display: block;
+  }
+  .pin svg {
+    display: none;
+  }
+  .pin.on {
+    color: var(--red);
+  }
+  .pin.on:before {
+    content: "• ";
+  }
+  .photo {
+    height: 73px;
+  }
+  .photo img {
+    width: 100%;
+  }
+  .photo svg {
+    display: none;
+  }
+  .stack {
+    width: 26px;
+    height: 26px;
+  }
+  .sheet .mono {
+    font-size: 9px;
+  }
+  .prod {
+    font-size: 14px;
+    min-height: 36px;
+    gap: 2px;
+  }
+  .prod svg {
+    width: 13px;
+  }
+  .logos {
+    display: block;
+    font-size: 10px;
+    overflow-wrap: anywhere;
+    margin-bottom: 5px;
+  }
+  .logos img {
+    height: 23px;
+    display: block;
+    max-width: 70px;
+    margin: 0 0 5px;
+  }
+  .tag {
+    display: table;
+    margin: 4px 0 0;
+    font-size: 10px;
+  }
+  .val {
+    font-size: 12px;
+  }
+  .line {
+    gap: 10px;
+  }
+  .line .thumb {
+    width: 58px;
+  }
+  .line h3,
+  .question h3 {
+    font-size: 16px;
+  }
+  .line .btn {
+    font-size: 11px;
+    padding: 8px;
+  }
+  .line .logos {
+    display: flex;
+    gap: 6px;
+  }
+  .line .logos img {
+    height: 18px;
+    margin: 0;
+  }
+  .report h2 {
+    font-size: 20px;
+  }
+  .report .point,
+  .summary {
+    font-size: 15px;
+  }
+  .report .btn {
+    padding: 8px 11px;
+    font-size: 12px;
+  }
+  .question .flex {
+    flex-wrap: wrap;
+  }
+  .option .thumb {
+    width: 45px;
+  }
+  .option {
+    gap: 9px;
+  }
+  .option .logos {
+    display: none;
+  }
+  dialog {
+    padding: 18px;
+  }
+  .sheet tfoot td {
+    padding: 14px;
+  }
+  .hint {
+    font-size: 11px;
+  }
+  .actions .circle {
+    padding: 8px;
+  }
+  .controls .wide {
+    display: none;
+  }
+  .fields {
+    grid-template-columns: 1fr;
+  }
+  .account {
+    display: none;
+  }
+  .sheet h3 {
+    font-size: 15px;
+  }
+  .cellnote {
+    font-size: 10px;
+  }
+  .title .actions .circle {
+    padding: 9px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+@media print {
+  .dock,
+  .identity,
+  .controls,
+  .title button,
+  .report button,
+  .hint,
+  .sheet tfoot,
+  .circle,
+  dialog,
+  #toast {
+    display: none !important;
+  }
+  .workspace {
+    padding: 0;
+    width: 100%;
+  }
+  .sheet {
+    max-height: none;
+    overflow: visible;
+  }
+  .sheet table {
+    min-width: 0;
+    width: 100%;
+  }
+  td,
+  th {
+    padding: 8px;
+    font-size: 11px;
+  }
+  .sheet th:first-child {
+    width: 120px;
+  }
+  .photo {
+    height: 75px;
+  }
+  tr {
+    break-inside: avoid;
+  }
+  body {
+    background: white;
+  }
+}
+.stack svg {
+  width: 38px;
+  height: 38px;
+}
+.sheet {
+  scroll-padding-top: 115px;
+}
+.question h3,
+.report .point,
+.summary,
+.option span {
+  overflow-wrap: anywhere;
+}
+.dock {
+  pointer-events: auto;
+}
+.controls .mobile {
+  margin: 0;
+}
+.sheet tfoot td {
+  position: sticky;
+  left: 0;
+}
+.hint {
+  flex-wrap: wrap;
+}
+.report .point {
+  min-width: 0;
+}
+.report .point span {
+  min-width: 0;
+}
+.sheet .mono {
+  gap: 4px;
+}
+.controls label.end {
+  white-space: nowrap;
+}
+body:has(dialog[open]) {
+  overflow: hidden;
+}
+dialog {
+  overscroll-behavior: contain;
+}
+@media (min-width: 721px) and (max-width: 950px) {
+  .sheet .mono .deskonly {
+    display: inline;
+  }
+}
+@media (max-width: 720px) {
+  .stack svg {
+    width: 24px;
+    height: 24px;
+  }
+  .sheet .mono {
+    font-size: 10px;
+  }
+  .controls .wide {
+    display: none;
+  }
+  .controls {
+    justify-content: space-between;
+  }
+  .controls label.end {
+    margin: 0;
+  }
+  .sheet .mono svg {
+    width: 13px;
+  }
+  .sheet .mono .mobile {
+    display: inline;
+  }
+  .line {
+    flex-wrap: wrap;
+  }
+  .line > div {
+    max-width: calc(100% - 85px);
+  }
+  .hint small {
+    max-width: 60%;
+  }
+  .title .flex {
+    min-width: 0;
+  }
+  .report {
+    padding: 16px;
+  }
+  .sheet {
+    max-height: calc(100dvh - 106px);
+  }
+}
