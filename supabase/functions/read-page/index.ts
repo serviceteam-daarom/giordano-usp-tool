@@ -1,7 +1,67 @@
+// Self-contained so it can also be pasted into the Supabase dashboard editor.
+import { createClient, type SupabaseClient } from 'jsr:@supabase/supabase-js@2';
+
+// CORS is limited to the origins in ALLOWED_ORIGINS (comma separated),
+// for example: https://serviceteam-daarom.github.io,http://localhost:5173
+const allowed = (Deno.env.get('ALLOWED_ORIGINS') ?? '')
+  .split(',')
+  .map((s) => s.trim())
+  .filter(Boolean);
+
+export function corsHeaders(req: Request): HeadersInit {
+  const origin = req.headers.get('origin') ?? '';
+  return {
+    'Access-Control-Allow-Origin': allowed.includes(origin) ? origin : allowed[0] ?? 'null',
+    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    'Vary': 'Origin',
+  };
+}
+
+export function json(req: Request, body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { ...corsHeaders(req), 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
+  });
+}
+
+export function preflight(req: Request): Response | null {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders(req) });
+  if (req.method !== 'POST') return json(req, { error: 'Method not allowed' }, 405);
+  return null;
+}
+
+
+type Role = 'viewer' | 'editor' | 'admin';
+
+// Checks the caller's JWT and role in the database. Returns an error response
+// when the caller may not use the function.
+export async function requireRole(req: Request, role: Role): Promise<{ client: SupabaseClient } | Response> {
+  const header = req.headers.get('Authorization') ?? '';
+  if (!header.startsWith('Bearer ')) return json(req, { error: 'Sign in first' }, 401);
+
+  const client = createClient(Deno.env.get('SUPABASE_URL')!, (Deno.env.get('SUPABASE_ANON_KEY') ?? Deno.env.get('SUPABASE_PUBLISHABLE_KEY'))!, {
+    global: { headers: { Authorization: header } },
+    auth: { persistSession: false },
+  });
+
+  const { data: user, error: userError } = await client.auth.getUser();
+  if (userError || !user?.user) return json(req, { error: 'Session expired' }, 401);
+
+  const { data: allowed, error } = await client.rpc('has_role', { min_role: role });
+  if (error || allowed !== true) return json(req, { error: 'You do not have access to this action' }, 403);
+
+  return { client };
+}
+
+export function serviceClient(): SupabaseClient {
+  return createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
+    auth: { persistSession: false },
+  });
+}
+
 // Reads a public product page on the server, so the browser is not blocked by
 // CORS. Only https pages on public hosts, with a size and time limit.
-import { json, preflight } from '../_shared/http.ts';
-import { requireRole } from '../_shared/auth.ts';
 
 const MAX_BYTES = 2_000_000;
 const MAX_REDIRECTS = 3;
