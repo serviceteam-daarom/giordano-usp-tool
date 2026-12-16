@@ -23,7 +23,7 @@ De tool draait als statische site op GitHub Pages. Inloggen, rechten en opslag l
 | `editor` | Plus vergelijkingen bewerken, concurrenten toevoegen, vragen beantwoorden |
 | `admin` | Plus team beheren (rollen, blokkeren), API-sleutels, Giordano's eigen producten |
 
-Alleen adressen op `@daar-om.nl` en `@giordanoglobal.com` kunnen een account maken. Nieuwe accounts krijgen de standaardrol van hun domein (nu `editor`, aan te passen in de tabel `allowed_domains`).
+Zelf aanmelden staat uit. Een admin maakt accounts aan in Supabase (Authentication > Users > Add user > Create new user, met *Auto Confirm User* aan) en geeft een tijdelijk wachtwoord; de collega wijzigt dat daarna in Settings. Alleen adressen op `@daar-om.nl` en `@giordanoglobal.com` worden geaccepteerd. Nieuwe accounts krijgen de standaardrol van hun domein (nu `editor`, aan te passen in de tabel `allowed_domains`).
 
 ## Projectstructuur
 
@@ -75,7 +75,7 @@ npm run dev           # tegen je echte Supabase-project
    - **Hooks > Before User Created**: kies de Postgres-functie `public.hook_before_user_created`. (De database blokkeert andere domeinen ook zonder deze hook; met de hook krijgt de gebruiker een duidelijke melding.)
    - **URL Configuration**: Site URL `https://serviceteam-daarom.github.io/giordano-usp-tool/` en dezelfde URL bij Redirect URLs.
    - **SMTP**: stel een eigen mailserver in. Zonder eigen SMTP stuurt Supabase alleen mail naar leden van het Supabase-team en maximaal 2 per uur, dus bevestigings- en resetmails komen dan niet aan. Gratis opties: Brevo, Resend of MailerSend.
-4. Maak jezelf admin nadat je je eerste account hebt bevestigd (SQL editor):
+4. Maak je eigen account aan via Add user (Auto Confirm User aan) en maak jezelf admin (SQL editor):
    ```sql
    update public.profiles set role = 'admin' where email = 'jij@daar-om.nl';
    ```

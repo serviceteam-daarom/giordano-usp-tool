@@ -6,7 +6,7 @@ De browser is nooit de poortwachter. Alles wat de site in de browser controleert
 
 ## Accounts
 
-- Aanmelden kan alleen met een adres op een domein uit `allowed_domains`. Dat wordt twee keer afgedwongen: de auth hook `hook_before_user_created` weigert het verzoek met een duidelijke melding, en een trigger op `auth.users` blokkeert het ook als de hook uit staat. Dezelfde trigger voorkomt dat iemand later zijn e-mailadres wijzigt naar een ander domein.
+- Zelf aanmelden staat uit; admins maken accounts aan. Ook dan kan het alleen met een adres op een domein uit `allowed_domains`. Dat wordt twee keer afgedwongen: de auth hook `hook_before_user_created` weigert het verzoek met een duidelijke melding, en een trigger op `auth.users` blokkeert het ook als de hook uit staat. Dezelfde trigger voorkomt dat iemand later zijn e-mailadres wijzigt naar een ander domein.
 - Subdomeinen tellen niet mee (`naam@iets.daar-om.nl` wordt geweigerd).
 - E-mailbevestiging staat aan, dus je moet toegang hebben tot de mailbox om een account te activeren.
 - Wachtwoorden beheert Supabase Auth (gehasht met bcrypt). Minimaal 12 tekens.
