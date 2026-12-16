@@ -230,3 +230,22 @@ export async function loadTeam() {
 export async function setUserAccess(id, role, disabled) {
   check(await supabase.rpc('admin_set_user_access', { p_user: id, p_role: role, p_disabled: disabled }));
 }
+
+async function adminUsers(body) {
+  const { data, error } = await supabase.functions.invoke('admin-users', {
+    body: { ...body, redirect_to: location.origin + location.pathname },
+  });
+  if (error) {
+    let message = 'Could not create the link.';
+    try {
+      message = (await error.context.json()).error || message;
+    } catch {
+      // keep the general message
+    }
+    throw new Error(message);
+  }
+  return data;
+}
+
+export const inviteUser = (email, fullName, role) => adminUsers({ action: 'invite', email, full_name: fullName, role });
+export const newSignInLink = (userId) => adminUsers({ action: 'link', user_id: userId });

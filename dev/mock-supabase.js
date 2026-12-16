@@ -77,6 +77,11 @@ export function createClient() {
       return { data: null, error: null };
     },
     storage: { from: () => ({ upload: async () => ({ error: null }), getPublicUrl: () => ({ data: { publicUrl: '' } }) }) },
-    functions: { invoke: async () => ({ data: null, error: { message: 'Not available in mock mode' } }) },
+    functions: {
+      invoke: async (name, { body } = {}) =>
+        name === 'admin-users'
+          ? { data: { link: 'https://mock.supabase.co/auth/v1/verify?token=demo&type=' + (body.action === 'invite' ? 'invite' : 'recovery'), email: body.email ?? 'sales@giordanoglobal.com' }, error: null }
+          : { data: null, error: { message: 'Not available in mock mode' } },
+    },
   };
 }

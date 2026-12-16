@@ -17,12 +17,16 @@ enable_signup = true
 enable_confirmations = true
 double_confirm_changes = true
 secure_password_change = true
+otp_expiry = 86400
 
 [auth.hook.before_user_created]
 enabled = true
 uri = "pg-functions://postgres/public/hook_before_user_created"
 
 [functions.read-page]
+verify_jwt = false  # the function checks the session and role itself
+
+[functions.admin-users]
 verify_jwt = false  # the function checks the session and role itself
 
 [functions.ai-extract]

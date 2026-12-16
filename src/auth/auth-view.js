@@ -37,6 +37,15 @@ const screens = {
     submit: 'Save password',
     foot: '',
   }),
+  welcome: () => ({
+    title: 'Welcome to Tray Studio.',
+    intro: `Choose a password to finish your account. Use at least ${MIN_PASSWORD} characters with letters and digits.`,
+    body:
+      field('Password', `type="password" id="password" required minlength="${MIN_PASSWORD}" maxlength="128" autocomplete="new-password"`) +
+      field('Repeat password', `type="password" id="password2" required minlength="${MIN_PASSWORD}" maxlength="128" autocomplete="new-password"`),
+    submit: 'Open Tray Studio',
+    foot: '',
+  }),
   sent: (text) => ({
     title: 'Check your inbox.',
     intro: text,
@@ -93,7 +102,7 @@ async function submit(e) {
     error.textContent = `Use your ${domainList()} email address.`;
     return;
   }
-  if (mode === 'newpass' && value('password') !== value('password2')) {
+  if ((mode === 'newpass' || mode === 'welcome') && value('password') !== value('password2')) {
     error.textContent = 'The passwords do not match.';
     return;
   }
@@ -106,7 +115,7 @@ async function submit(e) {
       await requestReset(email);
       return renderAuth('sent', '', `If an account exists for ${email}, you will receive a link to set a new password.`);
     }
-    if (mode === 'newpass') {
+    if (mode === 'newpass' || mode === 'welcome') {
       await setNewPassword(value('password'));
       history.replaceState(null, '', location.origin + location.pathname);
       await finishRecovery();
