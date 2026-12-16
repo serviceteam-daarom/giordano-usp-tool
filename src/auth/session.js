@@ -1,4 +1,4 @@
-import { supabase } from '../data/supabase.js';
+import { supabase, initialLinkType } from '../data/supabase.js';
 import { state } from '../state.js';
 import { loadProfile, loadWorkspace, loadCredentials, setSaveErrorHandler } from '../data/api.js';
 import { renderAuth } from './auth-view.js';
@@ -85,7 +85,10 @@ function linkError() {
     : 'This link is not valid anymore. Sign in or request a new link.';
 }
 
-let recovering = false;
+// Invite and password links first ask for a new password.
+let recovering = initialLinkType === 'invite' || initialLinkType === 'recovery';
+let linkScreenShown = false;
+const linkScreen = initialLinkType === 'invite' ? 'welcome' : 'newpass';
 
 export function startSession() {
   const error = linkError();
@@ -95,7 +98,8 @@ export function startSession() {
     setTimeout(() => {
       if (event === 'PASSWORD_RECOVERY') {
         recovering = true;
-        renderAuth('newpass');
+        if (!linkScreenShown) renderAuth(linkScreen);
+        linkScreenShown = true;
         return;
       }
       if (event === 'SIGNED_OUT' || !session) {
@@ -105,7 +109,12 @@ export function startSession() {
         renderAuth('signin', error);
         return;
       }
-      if (recovering) return;
+      if (recovering) {
+        if (location.hash.includes('access_token')) history.replaceState(null, '', appUrl());
+        if (!linkScreenShown) renderAuth(linkScreen);
+        linkScreenShown = true;
+        return;
+      }
       if (location.hash.includes('access_token')) history.replaceState(null, '', appUrl());
       enterWorkspace(session);
     }, 0);

@@ -23,7 +23,7 @@ De tool draait als statische site op GitHub Pages. Inloggen, rechten en opslag l
 | `editor` | Plus vergelijkingen bewerken, concurrenten toevoegen, vragen beantwoorden |
 | `admin` | Plus team beheren (rollen, blokkeren), API-sleutels, Giordano's eigen producten |
 
-Zelf aanmelden staat uit. Een admin maakt accounts aan in Supabase (Authentication > Users > Add user > Create new user, met *Auto Confirm User* aan) en geeft een tijdelijk wachtwoord; de collega wijzigt dat daarna in Settings. Alleen adressen op `@daar-om.nl` en `@giordanoglobal.com` worden geaccepteerd. Nieuwe accounts krijgen de standaardrol van hun domein (nu `editor`, aan te passen in de tabel `allowed_domains`).
+Zelf aanmelden staat uit. Een admin nodigt collega's uit in de tool via **Settings > Team & access > Invite**: dat maakt het account aan en geeft een persoonlijke link (24 uur geldig) om privé te delen. De collega kiest daarmee zelf een wachtwoord. Wachtwoord vergeten? De admin maakt via **New sign-in link** een nieuwe link. Er wordt geen mail verstuurd, want de ingebouwde mail van Supabase bereikt alleen het Supabase-team. Alleen adressen op `@daar-om.nl` en `@giordanoglobal.com` worden geaccepteerd. Nieuwe accounts krijgen de standaardrol van hun domein (nu `editor`, aan te passen in de tabel `allowed_domains`).
 
 ## Projectstructuur
 
@@ -66,7 +66,7 @@ npm run dev           # tegen je echte Supabase-project
    ```bash
    supabase link --project-ref <project-ref>
    supabase db push
-   supabase functions deploy read-page ai-extract
+   supabase functions deploy read-page ai-extract admin-users
    supabase secrets set ALLOWED_ORIGINS=https://serviceteam-daarom.github.io,http://localhost:5173
    ```
    Of draai de workflow **Supabase (database and functions)** in GitHub Actions (zie het bestand voor de benodigde secrets).
@@ -75,7 +75,7 @@ npm run dev           # tegen je echte Supabase-project
    - **Hooks > Before User Created**: kies de Postgres-functie `public.hook_before_user_created`. (De database blokkeert andere domeinen ook zonder deze hook; met de hook krijgt de gebruiker een duidelijke melding.)
    - **URL Configuration**: Site URL `https://serviceteam-daarom.github.io/giordano-usp-tool/` en dezelfde URL bij Redirect URLs.
    - **SMTP**: stel een eigen mailserver in. Zonder eigen SMTP stuurt Supabase alleen mail naar leden van het Supabase-team en maximaal 2 per uur, dus bevestigings- en resetmails komen dan niet aan. Gratis opties: Brevo, Resend of MailerSend.
-4. Maak je eigen account aan via Add user (Auto Confirm User aan) en maak jezelf admin (SQL editor):
+4. Maak het eerste account aan in Supabase (Authentication > Users > Add user, Auto Confirm User aan) en maak jezelf admin (SQL editor). Daarna nodig je iedereen uit vanuit de tool:
    ```sql
    update public.profiles set role = 'admin' where email = 'jij@daar-om.nl';
    ```

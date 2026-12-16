@@ -2,7 +2,7 @@ import { $, esc, act, onChange, register } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import { state, isAdmin } from '../state.js';
 import { openBox, closeModal, notice } from '../ui/modal.js';
-import { loadCredentials, saveCredential, deleteCredential, loadTeam, setUserAccess, updateMyName } from '../data/api.js';
+import { loadCredentials, saveCredential, deleteCredential, loadTeam, setUserAccess, updateMyName, inviteUser, newSignInLink } from '../data/api.js';
 import { supabase } from '../data/supabase.js';
 import { signOut } from '../auth/session.js';
 import { render } from './workspace.js';
@@ -34,7 +34,7 @@ export function renderSettings(v) {
 <div class="start"><div><h3>${esc(me.full_name || me.email)}</h3><p class="toptext">${esc(me.email)} · ${esc(state.role)}. ${ROLE_TEXT[state.role] ?? ''}</p></div><button class="btn end" ${act('editName')}>${icon('pencil')} Edit name</button></div>
 <div class="row"><span class="mark">${icon('lock')}</span><div class="titleline"><h3>Password</h3><p>At least 12 characters. You stay signed in on this device.</p></div><div class="end flex"><button class="circle" aria-label="Change password" title="Change password" ${act('changePassword')}>${icon('pencil')}</button></div></div>
 
-${admin ? `<div class="section mono">Team & access</div><div id="team"><div class="row"><p>Loading team…</p></div></div>` : ''}
+${admin ? `<div class="section mono">Team & access</div><div class="row"><span class="mark">${icon('users')}</span><div class="titleline"><h3>Invite a colleague</h3><p>Creates the account and gives you a personal link to share. They choose their own password.</p></div><div class="end flex"><button class="primary" ${act('inviteColleague')}>${icon('plus')} Invite</button></div></div><div id="team"><div class="row"><p>Loading team…</p></div></div>` : ''}
 
 <div class="section mono">API providers</div>
 ${PROVIDERS.map((p) => providerRow(p, admin)).join('')}
@@ -78,7 +78,7 @@ async function refreshTeam() {
       }</h3><p>${esc(u.email)}${u.disabled ? ' · blocked' : ''}${domainOk ? '' : ' · domain not allowed'}</p></div><div class="end flex"><select aria-label="Role for ${esc(u.email)}" ${
         self ? 'disabled' : ''
       } ${onChange('setRole', u.id)}>${['viewer', 'editor', 'admin'].map((r) => `<option value="${r}" ${u.role === r ? 'selected' : ''}>${r[0].toUpperCase() + r.slice(1)}</option>`).join('')}</select>${
-        self ? '' : `<button class="btn" ${act('toggleBlock', u.id)}>${u.disabled ? 'Unblock' : 'Block'}</button>`
+        self ? '' : `<button class="btn" ${act('signInLink', u.id)}>New sign-in link</button><button class="btn" ${act('toggleBlock', u.id)}>${u.disabled ? 'Unblock' : 'Block'}</button>`
       }</div></div>`;
     })
     .join('');
@@ -109,6 +109,54 @@ async function toggleBlock(id, button) {
     refreshTeam();
   } catch (err) {
     notice(errorText(err, 'Could not change access.'));
+    button.disabled = false;
+  }
+}
+
+function showLink(title, email, link, intro) {
+  openBox(
+    esc(title),
+    `<p>${esc(intro)}</p><p><b>${esc(email)}</b></p><textarea readonly id="invitelink" style="height:110px">${esc(link)}</textarea><div class="flex wrap"><button class="primary" ${act('copyInviteLink')}>${icon('copy')} Copy link</button></div><p class="muted">Share it privately, for example in a direct message. Anyone with this link can open the account. It works once and expires after 24 hours; create a new one in the team list if needed.</p>`,
+  );
+}
+
+function inviteColleague() {
+  openBox(
+    'Invite a colleague',
+    `<form autocomplete="off"><label>Full name<input id="invname" maxlength="80" required></label><label>Work email<input id="invemail" type="email" maxlength="254" required placeholder="name@giordanoglobal.com"></label><label>Role<select id="invrole">${['viewer', 'editor', 'admin']
+      .map((r) => `<option value="${r}" ${r === 'editor' ? 'selected' : ''}>${r[0].toUpperCase() + r.slice(1)} · ${ROLE_TEXT[r]}</option>`)
+      .join('')}</select></label><p class="error" role="alert"></p><button class="primary">Create invitation link</button></form>`,
+  );
+  const form = $('#modal form');
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    const email = $('#invemail').value.trim().toLowerCase();
+    const msg = form.querySelector('.error');
+    if (!config.allowedDomains.includes(email.split('@').pop())) {
+      msg.textContent = `Use a ${domainList()} address.`;
+      return;
+    }
+    form.querySelector('.primary').disabled = true;
+    try {
+      const { link } = await inviteUser(email, $('#invname').value.trim(), $('#invrole').value);
+      showLink('Invitation ready', email, link, 'Send this link to your colleague. They set their own password and land in the workspace.');
+      refreshTeam();
+    } catch (err) {
+      msg.textContent = err.message;
+      form.querySelector('.primary').disabled = false;
+    }
+  };
+}
+
+async function signInLink(id, button) {
+  const u = team.find((x) => x.id === id);
+  button.disabled = true;
+  try {
+    const { link } = await newSignInLink(id);
+    showLink('New sign-in link', u.email, link, 'With this link your colleague signs in and chooses a new password. Use it when someone forgot their password or lost the invitation.');
+  } catch (err) {
+    notice(err.message);
+  } finally {
     button.disabled = false;
   }
 }
@@ -241,6 +289,17 @@ export function initSettings() {
     },
     setRole,
     toggleBlock,
+    inviteColleague,
+    signInLink,
+    copyInviteLink: async () => {
+      const field = $('#invitelink');
+      try {
+        await navigator.clipboard.writeText(field.value);
+        notice('Link copied');
+      } catch {
+        field.select();
+      }
+    },
     editName,
     changePassword,
     signOutSettings: () => signOut(),
