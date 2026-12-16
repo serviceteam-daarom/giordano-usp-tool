@@ -104,6 +104,22 @@ async function ask(provider: string, model: string | null, key: string, content:
     const data = await res.json();
     return String(data?.content?.[0]?.text ?? '').trim();
   }
+  if (provider === 'openrouter') {
+    const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${key}`,
+        'content-type': 'application/json',
+        'HTTP-Referer': 'https://serviceteam-daarom.github.io/giordano-usp-tool/',
+        'X-Title': 'Giordano Tray Studio',
+      },
+      body: JSON.stringify({ model: model || 'openrouter/free', messages: [{ role: 'user', content }], max_tokens: 80 }),
+      signal: AbortSignal.timeout(30000),
+    });
+    if (!res.ok) throw new Error('provider ' + res.status);
+    const data = await res.json();
+    return String(data?.choices?.[0]?.message?.content ?? '').trim();
+  }
   if (provider === 'openai') {
     if (!model) throw new Error('model missing');
     const res = await fetch('https://api.openai.com/v1/chat/completions', {
@@ -144,7 +160,7 @@ Deno.serve(async (req) => {
     .from('api_credentials')
     .select('provider')
     .eq('is_preferred', true)
-    .in('provider', ['anthropic', 'openai'])
+    .in('provider', ['anthropic', 'openai', 'openrouter'])
     .maybeSingle();
   if (!preferred) return json(req, { error: 'No AI provider is set up' }, 412);
 
