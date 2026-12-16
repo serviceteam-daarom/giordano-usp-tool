@@ -27,3 +27,29 @@ verify_jwt = false  # the function checks the session and role itself
 
 [functions.ai-extract]
 verify_jwt = false  # the function checks the session and role itself
+
+# Email templates in Giordano style (also set in the dashboard: Authentication > Emails).
+[auth.email.template.confirmation]
+subject = "Confirm your Tray Studio account"
+content_path = "./supabase/templates/confirmation.html"
+
+[auth.email.template.recovery]
+subject = "Reset your Tray Studio password"
+content_path = "./supabase/templates/recovery.html"
+
+[auth.email.template.email_change]
+subject = "Confirm your new email for Tray Studio"
+content_path = "./supabase/templates/email_change.html"
+
+[auth.email.template.invite]
+subject = "You are invited to Giordano Tray Studio"
+content_path = "./supabase/templates/invite.html"
+
+[auth.email.template.magic_link]
+subject = "Your Tray Studio sign-in link"
+content_path = "./supabase/templates/magic_link.html"
+
+[auth.email.template.reauthentication]
+subject = "Your Tray Studio verification code"
+content_path = "./supabase/templates/reauthentication.html"
+
