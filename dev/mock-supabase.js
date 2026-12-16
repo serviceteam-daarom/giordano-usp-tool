@@ -85,7 +85,14 @@ export function createClient() {
                 body.action === 'competitors'
                   ? { companies: [{ name: 'Plasteggtray Co', domain: 'plasteggtray.example', url: 'https://plasteggtray.example/', country: 'Spain', note: 'Reusable 30-cell trays for farms' }, { name: 'Hatchpack', domain: 'hatchpack.example', url: 'https://hatchpack.example/', country: 'Netherlands', note: 'Hatchery trays and crates' }] }
                   : body.action === 'product'
-                    ? { url: 'https://plasteggtray.example/trays/pt-30', title: 'PT-30 Egg Tray | Plasteggtray Co', text: 'PT-30 egg tray. Tray weight: 132 g. 30 eggs per tray. Material: recycled PP. Size 300 x 300 x 48 mm. UV stabilised.' }
+                    ? {
+                        url: body.url || 'https://' + (body.domain || 'plasteggtray.example') + '/trays/pt-30',
+                        title: (body.query || 'PT-30') + ' 30 Cell Egg Tray | Shop',
+                        text: 'Egg tray for 30 eggs. Tray weight: 0.132 kg. Material: made from recycled polypropylene for long life. Size 30 x 30 x 4.8 cm. UV stabilised. Suitable for chicken eggs from 50 to 70 g. Stackable and washable.',
+                        images: ['img/products/kuhl-stk-30.webp', 'img/products/bypc-30-cell.webp', 'img/products/eco-filler-flat.webp'],
+                      }
+                    : body.action === 'image'
+                      ? { url: body.url }
                     : { values: Object.fromEntries(body.products.map((p) => [p.id, { answer: 'The ' + p.name + ' is UV-stabilised according to the product page.', sources: [{ url: 'https://example.com/p', domain: 'example.com', title: 'x', snippet: 'UV stabilised plastic' }] }])) },
               error: null,
             }

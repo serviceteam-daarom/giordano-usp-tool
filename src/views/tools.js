@@ -39,8 +39,9 @@ function about() {
 
 function createMenu() {
   panel('Create', [
-    ['sheet', 'New comparison', 'editComparison', 1],
-    ['box', 'New competitor', 'custom'],
+    ['search', 'Find competitors (wizard)', 'openWizard'],
+    ['box', 'Product from a website', 'openWizard', 'web'],
+    ['sheet', 'Empty comparison', 'editComparison', 1],
     ['plus', 'New attribute', 'attribute'],
     ['chat', 'Visitor question', 'goAddQuestion'],
   ]);

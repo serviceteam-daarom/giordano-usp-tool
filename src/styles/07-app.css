@@ -76,3 +76,258 @@ input[type='file'] {
     gap: 6px;
   }
 }
+
+/* Find competitors wizard */
+dialog.wizard {
+  width: min(1120px, 96vw);
+  max-width: none;
+}
+.wz-steps {
+  display: flex;
+  gap: 28px;
+  list-style: none;
+  padding: 0;
+  margin: 4px 0 22px;
+  border-bottom: 1px solid var(--line);
+}
+.wz-steps li {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 0 0 12px;
+  color: #8796a3;
+  font-weight: 600;
+}
+.wz-steps li.on {
+  color: var(--ink);
+  box-shadow: inset 0 -2px 0 var(--red);
+}
+.wz-steps li.done {
+  color: #597084;
+}
+.wz-tabs {
+  margin-bottom: 16px;
+}
+.wz-search {
+  display: flex;
+  gap: 10px;
+  margin: 12px 0 6px;
+}
+.wz-search input {
+  flex: 1;
+}
+.wz-list {
+  display: grid;
+  gap: 6px;
+  margin-top: 12px;
+}
+.option.on {
+  background: #f1ede3;
+}
+.wz-editor {
+  display: grid;
+  gap: 14px;
+  margin-top: 14px;
+}
+.wz-images {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.wz-img {
+  width: 86px;
+  height: 86px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: #fbfaf6;
+  padding: 4px;
+  overflow: hidden;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+.wz-img img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.wz-img.on {
+  outline: 2px solid var(--red);
+  outline-offset: 1px;
+}
+.wz-upload {
+  color: #597084;
+}
+.wz-fields {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px 14px;
+}
+.wz-fields label {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+}
+.wz-fields label small {
+  color: #8796a3;
+  font-weight: 500;
+}
+.wz-fields input {
+  padding: 9px 11px;
+}
+.wz-ident .wide {
+  grid-column: 1 / -1;
+}
+.wz-main {
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: #f1ede3;
+}
+.wz-h {
+  margin: 24px 0 10px;
+  font-size: 17px;
+}
+.wz-h small {
+  color: #8796a3;
+  font-weight: 500;
+  font-size: 13px;
+}
+.wz-companies {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.wz-company {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #fbfaf6;
+  cursor: pointer;
+  margin: 0;
+  font-weight: 400;
+}
+.wz-company.on {
+  border-color: var(--ink);
+  background: #f1ede3;
+}
+.wz-company input {
+  width: auto;
+  margin-top: 3px;
+}
+.wz-company span {
+  display: grid;
+  gap: 2px;
+}
+.wz-company small {
+  color: #597084;
+}
+.wz-card {
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 16px 18px;
+  margin-bottom: 12px;
+  background: #fbfaf6;
+}
+.wz-card.loading {
+  opacity: 0.7;
+}
+.wz-card h3 {
+  font-size: 18px;
+}
+.wz-add {
+  margin-top: 10px;
+}
+.wz-add summary {
+  cursor: pointer;
+  font-weight: 600;
+  margin: 10px 0;
+}
+.wz-nav {
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.wz-table {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+.wz-table table {
+  border-collapse: collapse;
+  width: 100%;
+  min-width: 640px;
+}
+.wz-table th,
+.wz-table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: middle;
+  font-size: 13px;
+}
+.wz-table thead th {
+  vertical-align: bottom;
+}
+.wz-table thead img,
+.wz-table thead .swatch {
+  display: block;
+  width: 72px;
+  height: 56px;
+  object-fit: contain;
+  margin-bottom: 6px;
+}
+.wz-table thead small {
+  display: block;
+  color: #597084;
+}
+.wz-table tbody th {
+  white-space: nowrap;
+  font-weight: 600;
+}
+.wz-table tbody th small {
+  color: #8796a3;
+  font-weight: 500;
+}
+.wz-table td input {
+  padding: 7px 9px;
+  border-radius: 8px;
+}
+.wz-table tr.differs th::after {
+  content: '';
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-left: 8px;
+  border-radius: 50%;
+  background: var(--red);
+  vertical-align: middle;
+}
+.wz-name {
+  display: grid;
+  gap: 6px;
+  margin-top: 18px;
+  max-width: 420px;
+  font-weight: 600;
+}
+@media (max-width: 760px) {
+  .wz-fields,
+  .wz-companies {
+    grid-template-columns: 1fr;
+  }
+  .wz-steps {
+    gap: 14px;
+    font-size: 13px;
+  }
+  .wz-search {
+    flex-direction: column;
+  }
+}

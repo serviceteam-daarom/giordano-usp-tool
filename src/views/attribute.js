@@ -1,9 +1,10 @@
 import { $, esc, act, onInput, register } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
-import { state, byId, rawText, tavilyReady } from '../state.js';
+import { state, byId, rawText, tavilyReady, aiReady } from '../state.js';
+import { normalize, formatFor } from '../domain/normalize.js';
 import { openBox, closeModal, notice } from '../ui/modal.js';
 import { fieldNames, extraNames, keys, base, get, norm, extract, overrideKey } from '../domain/attributes.js';
-import { readPage, aiExtract, research } from '../data/api.js';
+import { readPage, aiExtract, research, aiFields } from '../data/api.js';
 import { snapshot, go } from './workspace.js';
 import { source, requireEdit } from './common.js';
 
@@ -96,20 +97,33 @@ async function webSuggest(button) {
       products: todo.map((n) => ({ id: String(n), brand: byId(n).brand, name: byId(n).name, url: byId(n).url })),
     });
     let count = 0;
-    for (const n of todo) {
-      const el = $('#value' + n);
-      const tag = $('#origin' + n);
-      if (!el?.isConnected) return;
-      const r = values?.[String(n)] ?? {};
-      const text = [r.answer, ...(r.sources ?? []).map((x) => x.snippet)].filter(Boolean).join('\n');
-      const suggestion = extract(text, k) || (r.answer || '').replace(/\s+/g, ' ').slice(0, 140);
-      const src = r.sources?.[0];
-      if (suggestion) {
-        el.value = suggestion;
-        count++;
-        tag.innerHTML = 'Web suggestion · check' + (src ? ` · <a href="${esc(src.url)}" target="_blank" rel="noopener noreferrer">${esc(src.domain)} ↗</a>` : '');
-      } else tag.textContent = el.value ? 'Saved value' : 'Nothing found · enter your own value';
-    }
+    await Promise.all(
+      todo.map(async (n) => {
+        const el = $('#value' + n);
+        const tag = $('#origin' + n);
+        if (!el?.isConnected) return;
+        const r = values?.[String(n)] ?? {};
+        const text = [r.answer, ...(r.sources ?? []).map((x) => x.snippet)].filter(Boolean).join('\n');
+        // Short value in a fixed notation: pattern match, then AI, then a yes/no reading of the answer.
+        let suggestion = normalize(k, extract(text, k));
+        if (!suggestion && text && aiReady()) {
+          const out = await aiFields(text, [k], { [k]: formatFor(k) }).catch(() => ({}));
+          suggestion = normalize(k, out[k]);
+        }
+        if (!suggestion && r.answer) {
+          const topic = k.toLowerCase().split(/\s+/).find((w) => w.length > 2) ?? '';
+          const answer = r.answer.toLowerCase();
+          if (topic && answer.includes(topic)) suggestion = /\b(not|no|without|lacks|does not|doesn't)\b/.test(answer) ? 'No' : 'Yes';
+        }
+        const src = r.sources?.[0];
+        if (suggestion && el.isConnected) {
+          el.value = suggestion;
+          count++;
+          tag.innerHTML = 'Web suggestion · check' + (src ? ` · <a href="${esc(src.url)}" target="_blank" rel="noopener noreferrer">${esc(src.domain)} ↗</a>` : '');
+          if (r.answer) tag.title = r.answer;
+        } else if (tag) tag.textContent = el.value ? 'Saved value' : r.answer ? 'Not clear from the web · enter your own value' : 'Nothing found · enter your own value';
+      }),
+    );
     $('#state').textContent = `${count} web suggestion${count === 1 ? '' : 's'}. Check each value or type your own before adding.`;
   } catch (err) {
     $('#state').textContent = err.message;
