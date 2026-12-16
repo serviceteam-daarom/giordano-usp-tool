@@ -2,7 +2,7 @@ import { $, esc, act, onChange, register } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import { state, isAdmin } from '../state.js';
 import { openBox, closeModal, notice } from '../ui/modal.js';
-import { loadCredentials, saveCredential, deleteCredential, loadTeam, setUserAccess, updateMyName, inviteUser, newSignInLink } from '../data/api.js';
+import { loadCredentials, saveCredential, deleteCredential, loadTeam, setUserAccess, updateMyName, inviteUser, newSignInLink, deleteUser } from '../data/api.js';
 import { supabase } from '../data/supabase.js';
 import { signOut } from '../auth/session.js';
 import { render } from './workspace.js';
@@ -80,7 +80,7 @@ async function refreshTeam() {
       }</h3><p>${esc(u.email)}${u.disabled ? ' · blocked' : ''}${domainOk ? '' : ' · domain not allowed'}</p></div><div class="end flex"><select aria-label="Role for ${esc(u.email)}" ${
         self ? 'disabled' : ''
       } ${onChange('setRole', u.id)}>${['viewer', 'editor', 'admin'].map((r) => `<option value="${r}" ${u.role === r ? 'selected' : ''}>${r[0].toUpperCase() + r.slice(1)}</option>`).join('')}</select>${
-        self ? '' : `<button class="btn" ${act('signInLink', u.id)}>New sign-in link</button><button class="btn" ${act('toggleBlock', u.id)}>${u.disabled ? 'Unblock' : 'Block'}</button>`
+        self ? '' : `<button class="btn" ${act('signInLink', u.id)}>New sign-in link</button><button class="btn" ${act('toggleBlock', u.id)}>${u.disabled ? 'Unblock' : 'Block'}</button><button class="circle" aria-label="Delete ${esc(u.email)}" title="Delete account" ${act('removeUser', u.id)}>${icon('trash')}</button>`
       }</div></div>`;
     })
     .join('');
@@ -140,14 +140,43 @@ function inviteColleague() {
     }
     form.querySelector('.primary').disabled = true;
     try {
-      const { link } = await inviteUser(email, $('#invname').value.trim(), $('#invrole').value);
-      showLink('Invitation ready', email, link, 'Send this link to your colleague. They set their own password and land in the workspace.');
+      const result = await inviteUser(email, $('#invname').value.trim(), $('#invrole').value);
+      if (result.emailed) {
+        openBox(
+          'Invitation sent',
+          `<p>An invitation email is on its way to <b>${esc(email)}</b>. The link in it works once and expires after 24 hours.</p><p class="muted">Not arrived? Check the spam folder, or use "New sign-in link" in the team list to share a link yourself.</p><button class="primary" ${act('closeModal')}>Done</button>`,
+        );
+      } else {
+        showLink('Invitation ready', email, result.link, 'The email could not be sent, so share this link with your colleague yourself. They set their own password and land in the workspace.');
+      }
       refreshTeam();
     } catch (err) {
       msg.textContent = err.message;
       form.querySelector('.primary').disabled = false;
     }
   };
+}
+
+function removeUser(id) {
+  const u = team.find((x) => x.id === id);
+  openBox(
+    'Delete this account?',
+    `<p><b>${esc(u.full_name || u.email)}</b> (${esc(u.email)}) loses access right away and the account is removed. Comparisons, competitors and questions they made stay in the workspace.</p><p class="muted">To only pause access, use Block instead.</p><p class="error" role="alert"></p><div class="between"><button class="primary" ${act('confirmRemoveUser', id)}>Delete account</button><button class="btn" ${act('closeModal')}>Cancel</button></div>`,
+  );
+}
+
+async function confirmRemoveUser(id, button) {
+  button.disabled = true;
+  try {
+    await deleteUser(id);
+    const u = team.find((x) => x.id === id);
+    closeModal();
+    notice('Deleted ' + (u?.email ?? 'account'));
+    refreshTeam();
+  } catch (err) {
+    $('#modal .error').textContent = err.message;
+    button.disabled = false;
+  }
 }
 
 async function signInLink(id, button) {
@@ -368,6 +397,8 @@ export function initSettings() {
     toggleBlock,
     inviteColleague,
     signInLink,
+    removeUser,
+    confirmRemoveUser,
     copyInviteLink: async () => {
       const field = $('#invitelink');
       try {

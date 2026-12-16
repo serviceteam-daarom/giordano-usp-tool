@@ -23,7 +23,7 @@ De tool draait als statische site op GitHub Pages. Inloggen, rechten en opslag l
 | `editor` | Plus vergelijkingen bewerken, concurrenten toevoegen, vragen beantwoorden |
 | `admin` | Plus team beheren (rollen, blokkeren), API-sleutels, Giordano's eigen producten |
 
-Zelf aanmelden staat uit. Een admin nodigt collega's uit in de tool via **Settings > Team & access > Invite**: dat maakt het account aan en geeft een persoonlijke link (24 uur geldig) om privé te delen. De collega kiest daarmee zelf een wachtwoord. Wachtwoord vergeten? De admin maakt via **New sign-in link** een nieuwe link. Er wordt geen mail verstuurd, want de ingebouwde mail van Supabase bereikt alleen het Supabase-team. Alleen adressen op `@daar-om.nl` en `@giordanoglobal.com` worden geaccepteerd. Nieuwe accounts krijgen de standaardrol van hun domein (nu `editor`, aan te passen in de tabel `allowed_domains`).
+Zelf aanmelden staat uit. Een admin nodigt collega's uit in de tool via **Settings > Team & access > Invite**: dat maakt het account aan en stuurt een uitnodigingsmail (24 uur geldig). Lukt mailen niet, dan toont de tool een persoonlijke link om privé te delen. Accounts verwijderen kan met het prullenbak-icoon in de teamlijst; blokkeren pauzeert alleen de toegang. De collega kiest daarmee zelf een wachtwoord. Wachtwoord vergeten? De admin maakt via **New sign-in link** een nieuwe link. Er wordt geen mail verstuurd, want de ingebouwde mail van Supabase bereikt alleen het Supabase-team. Alleen adressen op `@daar-om.nl` en `@giordanoglobal.com` worden geaccepteerd. Nieuwe accounts krijgen de standaardrol van hun domein (nu `editor`, aan te passen in de tabel `allowed_domains`).
 
 ## Projectstructuur
 
