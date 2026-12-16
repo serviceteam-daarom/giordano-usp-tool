@@ -23,7 +23,7 @@ enabled = true
 uri = "pg-functions://postgres/public/hook_before_user_created"
 
 [functions.read-page]
-verify_jwt = true
+verify_jwt = false  # the function checks the session and role itself
 
 [functions.ai-extract]
-verify_jwt = true
+verify_jwt = false  # the function checks the session and role itself
