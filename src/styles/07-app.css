@@ -1,0 +1,78 @@
+/* Additions for the live tool: sign-up and reset screens, team management. */
+
+.boot,
+.setup {
+  padding: 48px 24px;
+  color: #597084;
+}
+.setup h1 {
+  margin-bottom: 12px;
+  color: var(--ink);
+}
+
+.entry .error {
+  margin: 14px 0 0;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.login .entry small {
+  max-width: 340px;
+  margin-top: 18px;
+}
+.linkbtn {
+  display: inline;
+  padding: 0;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.linkbtn:hover {
+  color: var(--red);
+}
+
+.shake {
+  animation: shake 0.35s;
+}
+@keyframes shake {
+  20%,
+  60% {
+    transform: translateX(-6px);
+  }
+  40%,
+  80% {
+    transform: translateX(6px);
+  }
+}
+
+.settings select {
+  width: auto;
+  min-width: 112px;
+  padding: 9px 12px;
+  border-radius: 100px;
+  background: #fbfbf8;
+}
+.settings select:disabled {
+  opacity: 0.6;
+}
+.settings .row .mark {
+  font-size: 11px;
+  font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shake {
+    animation: none;
+  }
+}
+
+input[type='file'] {
+  padding: 10px;
+  background: #fbfbf8;
+}
+@media (max-width: 760px) {
+  #team .row .end {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 6px;
+  }
+}

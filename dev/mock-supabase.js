@@ -1,0 +1,82 @@
+// In-memory stand-in for @supabase/supabase-js, used by `npm run dev:mock`
+// to work on the interface without a Supabase project. Never part of a build.
+import seed from './mock-data.json';
+
+const db = structuredClone(seed);
+let nextId = 1000;
+let session = null;
+const listeners = new Set();
+const emit = (event) => listeners.forEach((fn) => fn(event, session));
+const user = { id: 'u-admin', email: 'demo@daar-om.nl' };
+
+class Query {
+  constructor(table) {
+    this.table = table;
+    this.filters = [];
+    this.op = 'select';
+    this.payload = null;
+    this.one = false;
+  }
+  select() { return this; }
+  order() { return this; }
+  eq(col, val) { this.filters.push((r) => r[col] === val); return this; }
+  in(col, vals) { this.filters.push((r) => vals.includes(r[col])); return this; }
+  insert(row) { this.op = 'insert'; this.payload = row; return this; }
+  update(patch) { this.op = 'update'; this.payload = patch; return this; }
+  delete() { this.op = 'delete'; return this; }
+  single() { this.one = true; return this; }
+  maybeSingle() { this.one = true; return this; }
+  then(resolve) {
+    const rows = db[this.table];
+    let data;
+    if (this.op === 'insert') {
+      const row = { id: this.table === 'comparisons' ? crypto.randomUUID() : nextId++, created_at: new Date().toISOString(), ...this.payload };
+      rows.push(row);
+      data = [row];
+    } else {
+      const hit = rows.filter((r) => this.filters.every((f) => f(r)));
+      if (this.op === 'update') hit.forEach((r) => Object.assign(r, this.payload));
+      if (this.op === 'delete') db[this.table] = rows.filter((r) => !hit.includes(r));
+      data = hit;
+    }
+    resolve({ data: this.one ? structuredClone(data[0] ?? null) : structuredClone(data), error: null });
+  }
+}
+
+export function createClient() {
+  return {
+    auth: {
+      onAuthStateChange(fn) {
+        listeners.add(fn);
+        setTimeout(() => fn('INITIAL_SESSION', session), 0);
+        return { data: { subscription: { unsubscribe: () => listeners.delete(fn) } } };
+      },
+      async signInWithPassword({ email }) {
+        if (!email.endsWith('@daar-om.nl') && !email.endsWith('@giordanoglobal.com')) return { error: { message: 'Invalid login credentials' } };
+        session = { user: { ...user, email } };
+        emit('SIGNED_IN');
+        return { data: { session }, error: null };
+      },
+      async signUp() { return { data: {}, error: null }; },
+      async resetPasswordForEmail() { return { error: null }; },
+      async updateUser() { return { error: null }; },
+      async getSession() { return { data: { session } }; },
+      async signOut() { session = null; emit('SIGNED_OUT'); return { error: null }; },
+    },
+    from: (table) => new Query(table),
+    async rpc(name, args) {
+      if (name === 'current_app_role') return { data: new URLSearchParams(location.search).get('role') || 'admin', error: null };
+      if (name === 'list_api_credentials') return { data: db.api_credentials, error: null };
+      if (name === 'admin_save_api_credential') {
+        db.api_credentials = db.api_credentials.filter((c) => c.provider !== args.p_provider);
+        if (args.p_preferred) db.api_credentials.forEach((c) => (c.is_preferred = false));
+        db.api_credentials.push({ provider: args.p_provider, display_name: args.p_display_name, model: args.p_model, key_hint: '…' + args.p_key.slice(-4), is_preferred: args.p_preferred });
+      }
+      if (name === 'admin_delete_api_credential') db.api_credentials = db.api_credentials.filter((c) => c.provider !== args.p_provider);
+      if (name === 'admin_set_user_access') Object.assign(db.profiles.find((p) => p.id === args.p_user), { role: args.p_role, disabled: args.p_disabled });
+      return { data: null, error: null };
+    },
+    storage: { from: () => ({ upload: async () => ({ error: null }), getPublicUrl: () => ({ data: { publicUrl: '' } }) }) },
+    functions: { invoke: async () => ({ data: null, error: { message: 'Not available in mock mode' } }) },
+  };
+}

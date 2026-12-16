@@ -1,0 +1,135 @@
+import { supabase } from '../data/supabase.js';
+import { state } from '../state.js';
+import { loadProfile, loadWorkspace, loadCredentials, setSaveErrorHandler } from '../data/api.js';
+import { renderAuth } from './auth-view.js';
+import { load, render } from '../views/workspace.js';
+import { closeModal, notice } from '../ui/modal.js';
+
+/** Where Supabase sends people back to after email links. */
+export const appUrl = () => location.origin + location.pathname;
+
+export async function signIn(email, password) {
+  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error) {
+    if (/confirm/i.test(error.message)) throw new Error('Confirm your email address first. Check your inbox for the link.');
+    throw new Error('Email or password is incorrect.');
+  }
+}
+
+export async function signUp(email, password, fullName) {
+  const { error } = await supabase.auth.signUp({
+    email,
+    password,
+    options: { emailRedirectTo: appUrl(), data: { full_name: fullName } },
+  });
+  if (error) {
+    if (/domain|allowed|sign up with/i.test(error.message)) throw new Error(error.message);
+    if (/password/i.test(error.message)) throw new Error(error.message);
+    if (/rate|too many/i.test(error.message)) throw new Error('Too many attempts. Wait a few minutes and try again.');
+    throw new Error('Could not create the account. Try again later.');
+  }
+}
+
+export async function requestReset(email) {
+  const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: appUrl() });
+  if (error && /rate|too many/i.test(error.message)) throw new Error('Too many attempts. Wait a few minutes and try again.');
+  // Other errors are not shown, so the form does not reveal which emails have an account.
+}
+
+export async function setNewPassword(password) {
+  const { error } = await supabase.auth.updateUser({ password });
+  if (error) throw new Error(/password/i.test(error.message) ? error.message : 'Could not save the password. Request a new link.');
+}
+
+export async function signOut() {
+  await supabase.auth.signOut();
+}
+
+function resetState() {
+  Object.assign(state, {
+    session: null,
+    profile: null,
+    role: null,
+    products: [],
+    comparisons: [],
+    questions: [],
+    credentials: [],
+    d: null,
+    ids: [],
+    undo: [],
+    logged: false,
+    page: 0,
+  });
+  state.rawCache.clear();
+}
+
+async function enterWorkspace(session) {
+  if (state.logged && state.session?.user?.id === session.user.id) {
+    state.session = session;
+    return;
+  }
+  state.session = session;
+  try {
+    const { profile, role } = await loadProfile(session.user.id);
+    if (!profile || !role) {
+      renderAuth('noaccess');
+      return;
+    }
+    state.profile = profile;
+    state.role = role;
+    await loadWorkspace();
+    await loadCredentials().catch(() => (state.credentials = []));
+    state.logged = true;
+    window.stopEgg?.();
+    if (state.comparisons.length) load(0);
+    render();
+  } catch {
+    renderAuth('signin', 'Could not load the workspace. Check your connection and try again.');
+  }
+}
+
+/** Reads an error that Supabase put in the URL after an email link, then cleans the URL. */
+function linkError() {
+  const params = new URLSearchParams(location.hash.slice(1) || location.search.slice(1));
+  const code = params.get('error_code') || params.get('error');
+  if (!code) return '';
+  history.replaceState(null, '', appUrl());
+  return /expired/.test(code + params.get('error_description'))
+    ? 'This link has expired. Request a new one.'
+    : 'This link is not valid anymore. Sign in or request a new link.';
+}
+
+let recovering = false;
+
+export function startSession() {
+  const error = linkError();
+  setSaveErrorHandler(() => notice('Changes could not be saved. Check your connection.'));
+  supabase.auth.onAuthStateChange((event, session) => {
+    // Supabase advises not to await other Supabase calls inside this callback.
+    setTimeout(() => {
+      if (event === 'PASSWORD_RECOVERY') {
+        recovering = true;
+        renderAuth('newpass');
+        return;
+      }
+      if (event === 'SIGNED_OUT' || !session) {
+        recovering = false;
+        resetState();
+        closeModal();
+        renderAuth('signin', error);
+        return;
+      }
+      if (recovering) return;
+      if (location.hash.includes('access_token')) history.replaceState(null, '', appUrl());
+      enterWorkspace(session);
+    }, 0);
+  });
+}
+
+/** Called after a new password was saved from a reset link. */
+export async function finishRecovery() {
+  recovering = false;
+  const { data } = await supabase.auth.getSession();
+  if (data.session) enterWorkspace(data.session);
+  else renderAuth('signin');
+}

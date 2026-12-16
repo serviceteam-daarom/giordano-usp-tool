@@ -1,0 +1,248 @@
+import { $, esc, act, onChange, register } from '../lib/dom.js';
+import { icon } from '../lib/icons.js';
+import { state, isAdmin } from '../state.js';
+import { openBox, closeModal, notice } from '../ui/modal.js';
+import { loadCredentials, saveCredential, deleteCredential, loadTeam, setUserAccess, updateMyName } from '../data/api.js';
+import { supabase } from '../data/supabase.js';
+import { signOut } from '../auth/session.js';
+import { render } from './workspace.js';
+import { errorText } from './common.js';
+import { config, domainList } from '../config.js';
+
+const PROVIDERS = [
+  { id: 'tavily', name: 'Tavily', description: 'Web search and product research', ai: false },
+  { id: 'openai', name: 'OpenAI', description: 'GPT models', ai: true },
+  { id: 'anthropic', name: 'Anthropic', description: 'Claude models', ai: true },
+  { id: 'other', name: 'Other AI', description: 'Custom provider and model', ai: true },
+];
+const ROLE_TEXT = {
+  viewer: 'Can view comparisons, copy the sales brief and export.',
+  editor: 'Can also edit comparisons, add competitors and answer questions.',
+  admin: 'Can also manage the team, API keys and Giordano products.',
+};
+
+let team = null;
+
+export function onLeaveSettings() {
+  team = null;
+}
+
+export function renderSettings(v) {
+  const me = state.profile;
+  const admin = isAdmin();
+  v.innerHTML = `<div class="settings">
+<div class="start"><div><h3>${esc(me.full_name || me.email)}</h3><p class="toptext">${esc(me.email)} · ${esc(state.role)}. ${ROLE_TEXT[state.role] ?? ''}</p></div><button class="btn end" ${act('editName')}>${icon('pencil')} Edit name</button></div>
+<div class="row"><span class="mark">${icon('lock')}</span><div class="titleline"><h3>Password</h3><p>At least 12 characters. You stay signed in on this device.</p></div><div class="end flex"><button class="circle" aria-label="Change password" title="Change password" ${act('changePassword')}>${icon('pencil')}</button></div></div>
+
+${admin ? `<div class="section mono">Team & access</div><div id="team"><div class="row"><p>Loading team…</p></div></div>` : ''}
+
+<div class="section mono">API providers</div>
+${PROVIDERS.map((p) => providerRow(p, admin)).join('')}
+<div class="row"><div><h3>How keys are stored</h3><p>Keys are encrypted in Supabase Vault and only used by server functions. They are never sent back to a browser, so this page only shows the last four characters. ${
+    admin ? 'Only admins can add or replace keys.' : 'Ask an admin to add or replace keys.'
+  }</p></div></div>
+
+<div class="section mono">Privacy & access</div>
+<div class="row"><div><h3>Who can sign in</h3><p>Only accounts with a confirmed ${esc(domainList())} email address. New accounts get the default role of their domain. Admins can change roles or block access at any time.</p></div></div>
+<div class="row"><div><h3>Shared workspace</h3><p>Comparisons, competitors, notes and questions are saved for the whole team. View options such as compact rows stay on this device.</p></div></div>
+<div class="row"><button ${act('about')}>${icon('info')} About product data</button><button class="end" ${act('signOut')}>Sign out ${icon('right')}</button></div></div>`;
+  if (admin) refreshTeam();
+}
+
+function providerRow(p, admin) {
+  const saved = state.credentials.find((c) => c.provider === p.id);
+  const title = saved?.display_name || p.name;
+  const sub = saved ? [saved.model || p.description, 'key ' + saved.key_hint].filter(Boolean).join(' · ') : p.description;
+  return `<div class="row"><span class="mark">${icon(p.ai ? 'chat' : 'search')}</span><div class="titleline"><h3>${esc(title)}${
+    saved?.is_preferred ? '<span class="activecheck">Preferred</span>' : ''
+  }</h3><p>${esc(sub)}</p></div><div class="end flex"><span class="state ${saved ? 'positive' : ''}">${saved ? 'Key saved' : 'No key'}</span>${
+    admin ? `<button class="circle" aria-label="${saved ? 'Edit' : 'Set up'} ${p.name}" title="${saved ? 'Edit' : 'Set up'} ${p.name}" ${act('credential', p.id)}>${icon(saved ? 'pencil' : 'plus')}</button>` : ''
+  }</div></div>`;
+}
+
+async function refreshTeam() {
+  try {
+    team = await loadTeam();
+  } catch (err) {
+    if ($('#team')) $('#team').innerHTML = `<div class="row"><p>${esc(errorText(err, 'Could not load the team.'))}</p></div>`;
+    return;
+  }
+  const box = $('#team');
+  if (!box) return;
+  box.innerHTML = team
+    .map((u) => {
+      const self = u.id === state.profile.id;
+      const domainOk = config.allowedDomains.includes(u.email.split('@').pop());
+      return `<div class="row"><span class="mark">${esc((u.full_name || u.email).slice(0, 2).toUpperCase())}</span><div class="titleline"><h3>${esc(u.full_name || u.email.split('@')[0])}${
+        self ? '<span class="activecheck">You</span>' : ''
+      }</h3><p>${esc(u.email)}${u.disabled ? ' · blocked' : ''}${domainOk ? '' : ' · domain not allowed'}</p></div><div class="end flex"><select aria-label="Role for ${esc(u.email)}" ${
+        self ? 'disabled' : ''
+      } ${onChange('setRole', u.id)}>${['viewer', 'editor', 'admin'].map((r) => `<option value="${r}" ${u.role === r ? 'selected' : ''}>${r[0].toUpperCase() + r.slice(1)}</option>`).join('')}</select>${
+        self ? '' : `<button class="btn" ${act('toggleBlock', u.id)}>${u.disabled ? 'Unblock' : 'Block'}</button>`
+      }</div></div>`;
+    })
+    .join('');
+}
+
+async function setRole(el, id) {
+  const u = team.find((x) => x.id === id);
+  el.disabled = true;
+  try {
+    await setUserAccess(id, el.value, u.disabled);
+    u.role = el.value;
+    notice('Role updated for ' + u.email);
+  } catch (err) {
+    el.value = u.role;
+    notice(errorText(err, 'Could not change the role.'));
+  } finally {
+    el.disabled = false;
+  }
+}
+
+async function toggleBlock(id, button) {
+  const u = team.find((x) => x.id === id);
+  button.disabled = true;
+  try {
+    await setUserAccess(id, u.role, !u.disabled);
+    u.disabled = !u.disabled;
+    notice((u.disabled ? 'Blocked ' : 'Unblocked ') + u.email);
+    refreshTeam();
+  } catch (err) {
+    notice(errorText(err, 'Could not change access.'));
+    button.disabled = false;
+  }
+}
+
+function credential(providerId) {
+  const p = PROVIDERS.find((x) => x.id === providerId);
+  const saved = state.credentials.find((c) => c.provider === providerId);
+  openBox(
+    esc(p.name),
+    `<form autocomplete="off"><p class="muted">The key is encrypted on the server and cannot be viewed again after saving.</p>${
+      providerId === 'other' ? `<label>Provider name<input id="othername" maxlength="45" required value="${esc(saved?.display_name || '')}"></label>` : ''
+    }${p.ai ? `<label>Model ID${providerId === 'anthropic' ? ' · optional' : ''}<input id="model" placeholder="Enter the exact model ID" maxlength="90" value="${esc(saved?.model || '')}"></label>` : ''}<label for="api">${
+      saved ? 'Replace API key' : 'API key'
+    }</label><div class="keyfield"><input autocomplete="off" spellcheck="false" autocapitalize="off" type="password" maxlength="1600" id="api" placeholder="${
+      saved ? 'Leave blank to keep the saved key' : 'Paste the key'
+    }"><button type="button" class="circle" aria-label="Show or hide API key" ${act('revealKey')}>${icon('eye')}</button></div>${
+      p.ai && providerId !== 'other'
+        ? `<label class="flex"><input type="checkbox" style="width:auto" id="prefer" ${saved?.is_preferred || !state.credentials.some((c) => c.is_preferred) ? 'checked' : ''}> Use as preferred AI provider</label>`
+        : ''
+    }<p class="error" role="alert"></p><div class="between"><button class="primary">Save key</button>${
+      saved ? `<button type="button" class="danger" ${act('removeKey', providerId)}>Remove key</button>` : ''
+    }</div></form>`,
+  );
+  const form = $('#modal form');
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    const key = $('#api').value.trim();
+    const msg = form.querySelector('.error');
+    if (!key && !saved) {
+      msg.textContent = 'Enter an API key.';
+      return;
+    }
+    if (providerId === 'openai' && !$('#model').value.trim()) {
+      msg.textContent = 'Enter the model ID to use with OpenAI.';
+      return;
+    }
+    form.querySelector('.primary').disabled = true;
+    try {
+      await saveCredential({
+        provider: providerId,
+        name: $('#othername')?.value.trim() || p.name,
+        model: $('#model')?.value.trim() || '',
+        key,
+        preferred: !!$('#prefer')?.checked,
+      });
+      $('#api').value = '';
+      await loadCredentials();
+      closeModal();
+      render();
+      notice('Key saved securely');
+    } catch (err) {
+      msg.textContent = errorText(err, 'Could not save the key.');
+      form.querySelector('.primary').disabled = false;
+    }
+  };
+}
+
+function removeKey(providerId) {
+  const p = PROVIDERS.find((x) => x.id === providerId);
+  openBox('Remove this key?', `<p>This deletes the saved ${esc(p.name)} key from the vault for the whole team.</p><button class="primary" ${act('confirmRemoveKey', providerId)}>Remove key</button>`);
+}
+
+async function confirmRemoveKey(providerId, button) {
+  button.disabled = true;
+  try {
+    await deleteCredential(providerId);
+    await loadCredentials();
+    closeModal();
+    render();
+  } catch (err) {
+    notice(errorText(err, 'Could not remove the key.'));
+    button.disabled = false;
+  }
+}
+
+function editName() {
+  openBox(
+    'Your name',
+    `<form><input id="myname" maxlength="80" placeholder="Full name" value="${esc(state.profile.full_name || '')}"><p class="error" role="alert"></p><button class="primary">Save</button></form>`,
+  );
+  const form = $('#modal form');
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    try {
+      await updateMyName($('#myname').value.trim().slice(0, 80));
+      closeModal();
+      render();
+    } catch (err) {
+      form.querySelector('.error').textContent = errorText(err);
+    }
+  };
+}
+
+function changePassword() {
+  openBox(
+    'Change password',
+    `<form autocomplete="on"><input type="email" autocomplete="username" value="${esc(state.profile.email)}" hidden><label>New password<input type="password" id="np1" minlength="12" maxlength="128" required autocomplete="new-password"></label><label>Repeat password<input type="password" id="np2" minlength="12" maxlength="128" required autocomplete="new-password"></label><p class="error" role="alert"></p><button class="primary">Save password</button></form>`,
+  );
+  const form = $('#modal form');
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    const msg = form.querySelector('.error');
+    const a = $('#np1').value;
+    if (a.length < 12 || a !== $('#np2').value) {
+      msg.textContent = 'Use 12 or more characters and match both entries.';
+      return;
+    }
+    const { error } = await supabase.auth.updateUser({ password: a });
+    if (error) {
+      msg.textContent = /reauthenticat|recent/i.test(error.message)
+        ? 'For safety, sign out and use “Forgot password?” to set a new password.'
+        : error.message.includes('weak') || error.message.includes('characters')
+          ? error.message
+          : 'Could not change the password.';
+      return;
+    }
+    closeModal();
+    notice('Password changed');
+  };
+}
+
+export function initSettings() {
+  register({
+    credential,
+    removeKey,
+    confirmRemoveKey,
+    revealKey: () => {
+      const f = $('#api');
+      f.type = f.type === 'password' ? 'text' : 'password';
+    },
+    setRole,
+    toggleBlock,
+    editName,
+    changePassword,
+    signOutSettings: () => signOut(),
+  });
+}
