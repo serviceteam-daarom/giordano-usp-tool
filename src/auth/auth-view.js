@@ -4,7 +4,7 @@ import { assetUrl } from '../lib/format.js';
 import { domainAllowed, domainList } from '../config.js';
 import { brandMark } from '../views/common.js';
 import { startEgg } from '../egg/egg.js';
-import { signIn, signUp, requestReset, setNewPassword, signOut, finishRecovery } from './session.js';
+import { signIn, requestReset, setNewPassword, signOut, finishRecovery } from './session.js';
 
 const MIN_PASSWORD = 12;
 
@@ -19,18 +19,7 @@ const screens = {
       field('Work email', 'type="email" id="email" required maxlength="254" autocomplete="username" inputmode="email"') +
       field('Password', 'type="password" id="password" required maxlength="128" autocomplete="current-password"'),
     submit: 'Sign in',
-    foot: `${linkButton('Create an account', 'authMode', 'signup')} · ${linkButton('Forgot password?', 'authMode', 'reset')}`,
-  }),
-  signup: () => ({
-    title: 'Create your account.',
-    intro: `For colleagues with a ${domainList()} email address.`,
-    body:
-      field('Full name', 'id="name" required maxlength="80" autocomplete="name"') +
-      field('Work email', 'type="email" id="email" required maxlength="254" autocomplete="username" inputmode="email"') +
-      field(`Password · at least ${MIN_PASSWORD} characters, letters and digits`, `type="password" id="password" required minlength="${MIN_PASSWORD}" maxlength="128" autocomplete="new-password"`) +
-      field('Repeat password', `type="password" id="password2" required minlength="${MIN_PASSWORD}" maxlength="128" autocomplete="new-password"`),
-    submit: 'Create account',
-    foot: `Already have an account? ${linkButton('Sign in', 'authMode', 'signin')}`,
+    foot: `No account yet? Ask an admin at daar-om.nl for access.<br>${linkButton('Forgot password?', 'authMode', 'reset')}`,
   }),
   reset: () => ({
     title: 'Reset password.',
@@ -100,11 +89,11 @@ async function submit(e) {
     error.textContent = form.querySelector(':invalid')?.validationMessage || 'Check the fields above.';
     return;
   }
-  if ((mode === 'signup' || mode === 'reset') && !domainAllowed(email)) {
+  if (mode === 'reset' && !domainAllowed(email)) {
     error.textContent = `Use your ${domainList()} email address.`;
     return;
   }
-  if ((mode === 'signup' || mode === 'newpass') && value('password') !== value('password2')) {
+  if (mode === 'newpass' && value('password') !== value('password2')) {
     error.textContent = 'The passwords do not match.';
     return;
   }
@@ -113,10 +102,6 @@ async function submit(e) {
   error.textContent = '';
   try {
     if (mode === 'signin') await signIn(email, value('password'));
-    if (mode === 'signup') {
-      await signUp(email, value('password'), value('name').trim());
-      return renderAuth('sent', '', `If ${email} can be used, you will receive a link to confirm your account. Open it on any device to finish.`);
-    }
     if (mode === 'reset') {
       await requestReset(email);
       return renderAuth('sent', '', `If an account exists for ${email}, you will receive a link to set a new password.`);

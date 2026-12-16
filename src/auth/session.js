@@ -16,20 +16,6 @@ export async function signIn(email, password) {
   }
 }
 
-export async function signUp(email, password, fullName) {
-  const { error } = await supabase.auth.signUp({
-    email,
-    password,
-    options: { emailRedirectTo: appUrl(), data: { full_name: fullName } },
-  });
-  if (error) {
-    if (/domain|allowed|sign up with/i.test(error.message)) throw new Error(error.message);
-    if (/password/i.test(error.message)) throw new Error(error.message);
-    if (/rate|too many/i.test(error.message)) throw new Error('Too many attempts. Wait a few minutes and try again.');
-    throw new Error('Could not create the account. Try again later.');
-  }
-}
-
 export async function requestReset(email) {
   const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: appUrl() });
   if (error && /rate|too many/i.test(error.message)) throw new Error('Too many attempts. Wait a few minutes and try again.');
