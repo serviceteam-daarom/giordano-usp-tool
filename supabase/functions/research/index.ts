@@ -152,6 +152,16 @@ function parseJsonArray(text: string | null): any[] {
   }
 }
 
+function productImages(list: unknown, title: string): string[] {
+  const words = title.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 2);
+  const urls = (Array.isArray(list) ? list : [])
+    .map((i: any) => (typeof i === 'string' ? i : i?.url))
+    .filter((u: unknown): u is string => typeof u === 'string' && u.startsWith('https://') && u.length < 1000)
+    .filter((u) => !/\.(svg|gif)(\?|$)|logo|icon|sprite|banner|flag|payment|avatar|placeholder|loader|social|badge/i.test(u));
+  const score = (u: string) => words.filter((w) => u.toLowerCase().includes(w)).length + (/product|upload|media|catalog/i.test(u) ? 1 : 0);
+  return [...new Set(urls)].sort((a, b) => score(b) - score(a)).slice(0, 12);
+}
+
 const MARKETPLACES = ['alibaba.com', 'amazon.com', 'amazon.de', 'ebay.com', 'made-in-china.com', 'indiamart.com', 'aliexpress.com', 'youtube.com', 'wikipedia.org', 'linkedin.com', 'facebook.com', 'pinterest.com'];
 
 Deno.serve(async (req) => {
@@ -216,28 +226,50 @@ Deno.serve(async (req) => {
     }
 
     if (body.action === 'product') {
-      const url = typeof body.url === 'string' && body.url.startsWith('https://') ? body.url.slice(0, 500) : '';
-      if (url) {
-        const data = await tavily(key, '/extract', { urls: [url], extract_depth: 'basic', format: 'text' });
-        const page = data?.results?.[0];
-        if (!page?.raw_content) return json(req, { error: 'This page could not be read' }, 422);
-        return json(req, { url, title: '', text: String(page.raw_content).slice(0, 65000) });
+      let url = typeof body.url === 'string' && body.url.startsWith('https://') ? body.url.slice(0, 500) : '';
+      let title = '';
+      if (!url) {
+        const query = clean(body.query, 200);
+        const domain = clean(body.domain, 80);
+        if (!query && !domain) return json(req, { error: 'Enter a company, product name or URL' }, 400);
+        const eggs = Number(body.eggs) || 30;
+        const found = await tavily(key, '/search', {
+          query: `${query} ${eggs} cell plastic egg tray product`.trim(),
+          search_depth: 'advanced',
+          max_results: 5,
+          exclude_domains: ['giordanoglobal.com', ...MARKETPLACES],
+          ...(domain ? { include_domains: [domain] } : {}),
+        });
+        const top = results(found)[0];
+        if (!top) return json(req, { error: 'No product page found' }, 404);
+        url = top.url;
+        title = top.title;
       }
-      const query = clean(body.query, 200);
-      const domain = clean(body.domain, 80);
-      if (!query && !domain) return json(req, { error: 'Enter a company, product name or URL' }, 400);
-      const eggs = Number(body.eggs) || 30;
-      const data = await tavily(key, '/search', {
-        query: `${query} ${eggs} cell plastic egg tray product specifications`.trim(),
-        search_depth: 'advanced',
-        max_results: 3,
-        include_raw_content: 'text',
-        exclude_domains: ['giordanoglobal.com'],
-        ...(domain ? { include_domains: [domain] } : {}),
-      });
-      const top = (Array.isArray(data?.results) ? data.results : []).find((r: any) => r?.raw_content || r?.content);
-      if (!top) return json(req, { error: 'No product page found' }, 404);
-      return json(req, { url: top.url, title: clean(top.title, 140), text: String(top.raw_content || top.content).slice(0, 65000) });
+      const data = await tavily(key, '/extract', { urls: [url], extract_depth: 'advanced', format: 'text', include_images: true });
+      const page = data?.results?.[0];
+      if (!page?.raw_content) return json(req, { error: 'This page could not be read' }, 422);
+      const text = String(page.raw_content);
+      if (!title) title = clean(text.split('\n').find((l: string) => l.trim().length > 3) ?? '', 140);
+      return json(req, { url, title, text: text.slice(0, 65000), images: productImages(page.images, title) });
+    }
+
+    if (body.action === 'image') {
+      // Copies a chosen product photo into our own storage, so it stays available.
+      const src = typeof body.url === 'string' ? body.url : '';
+      if (!/^https:\/\//.test(src) || src.length > 1000) return json(req, { error: 'Invalid image address' }, 400);
+      const host = domainOf(src);
+      if (!host.includes('.') || /^(localhost|127\.|10\.|192\.168\.|169\.254\.)/.test(host)) return json(req, { error: 'Invalid image address' }, 400);
+      const res = await fetch(src, { redirect: 'follow', signal: AbortSignal.timeout(12000), headers: { Accept: 'image/*' } });
+      const type = (res.headers.get('content-type') ?? '').split(';')[0].trim();
+      const ext = ({ 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' } as Record<string, string>)[type];
+      if (!res.ok || !ext) return json(req, { error: 'Use a JPG, PNG or WebP image' }, 415);
+      const bytes = new Uint8Array(await res.arrayBuffer());
+      if (bytes.length > 2 * 1024 * 1024) return json(req, { error: 'Image is larger than 2 MB' }, 413);
+      const path = `web/${crypto.randomUUID()}.${ext}`;
+      const storage = serviceClient().storage.from('product-images');
+      const { error } = await storage.upload(path, bytes, { contentType: type, upsert: false });
+      if (error) return json(req, { error: 'Could not store the image' }, 500);
+      return json(req, { url: storage.getPublicUrl(path).data.publicUrl });
     }
 
     if (body.action === 'attribute') {

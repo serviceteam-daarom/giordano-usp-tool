@@ -160,6 +160,10 @@ export async function deleteComparison(id) {
   check(await supabase.from('comparisons').delete().eq('id', id));
 }
 
+export async function createComparisonFrom(name, productIds, position, over = {}) {
+  return createComparison({ name, list: productIds, pins: [], rows: [], hide: [], over, position });
+}
+
 export async function createProduct(p) {
   const row = check(await supabase.from('products').insert(productToRow(p)).select().single());
   return productFromRow(row);
@@ -267,8 +271,8 @@ export async function research(action, payload = {}) {
 }
 
 /** Several fields from one product text in a single AI request. */
-export async function aiFields(text, fields) {
-  const { data, error } = await supabase.functions.invoke('ai-extract', { body: { fields, items: [{ id: 'p', text: text.slice(0, 4000) }] } });
+export async function aiFields(text, fields, formats = {}) {
+  const { data, error } = await supabase.functions.invoke('ai-extract', { body: { fields, formats, items: [{ id: 'p', text: text.slice(0, 4000) }] } });
   if (error) throw error;
   return data?.fields ?? {};
 }

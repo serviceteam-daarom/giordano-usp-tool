@@ -76,12 +76,12 @@ function titleActions(page) {
   const edit = canEdit();
   const list = [
     edit
-      ? `<button class="btn" ${act('choose', -1)}>${icon('plus')} Competitor</button><button class="primary" ${act('attribute')}>${icon('plus')} Attribute</button>`
+      ? `<button class="btn" ${act('choose', -1)}>${icon('plus')} Competitor</button><button class="btn" ${act('attribute')}>${icon('plus')} Attribute</button><button class="primary" ${act('openWizard')}>${icon('search')} Find competitors</button>`
       : '',
-    edit ? `<button class="primary" ${act('custom')}>${icon('plus')} New competitor</button>` : '',
+    edit ? `<button class="primary" ${act('openWizard', 'web')}>${icon('plus')} Product from a website</button>` : '',
     edit ? `<button class="primary" ${act('addQuestion')}>${icon('plus')} Add question</button>` : '',
     `<button class="dark" ${act('copyText', 2)}>${icon('copy')} Copy all</button>`,
-    edit ? `<button class="primary" ${act('editComparison', 1)}>${icon('plus')} New comparison</button>` : '',
+    edit ? `<button class="btn" ${act('editComparison', 1)}>${icon('plus')} Empty comparison</button><button class="primary" ${act('openWizard')}>${icon('search')} New comparison with competitors</button>` : '',
     '',
   ];
   return list[page];
