@@ -53,6 +53,14 @@ const screens = {
     submit: 'Back to sign in',
     foot: 'No email? Check your spam folder or try again in a few minutes.',
   }),
+  // The rest of this screen is filled in by consent.js.
+  consent: () => ({
+    title: 'Connect your AI.',
+    intro: 'Loading the request…',
+    body: '<div class="consent"></div>',
+    submit: '',
+    foot: `Changes are saved for the whole team. You can disconnect at any time in Settings.<br>${linkButton('Use a different account', 'consentSwitch')}`,
+  }),
   noaccess: () => ({
     title: 'No access.',
     intro: 'Your account is blocked or your email domain is not approved for this workspace. Ask an admin at daar-om.nl for access.',
@@ -75,9 +83,7 @@ export function renderAuth(next = 'signin', message = '', extra = '') {
     )}"><canvas></canvas></div><div class="motion flex"><span>Drag to rotate</span><button type="button" id="motion">Ⅱ</button></div><h1>Tray<br>Studio.</h1></div><div class="entry"></div></div>`;
     startEgg();
   }
-  $('.entry').innerHTML = `<form novalidate>${brandMark()}<h1>${esc(s.title)}</h1><p class="muted">${esc(s.intro)}</p>${s.body}<p class="error" role="alert">${esc(message)}</p><button class="primary">${esc(s.submit)} ${icon(
-    'right',
-  )}</button><small>${s.foot}</small></form>`;
+  $('.entry').innerHTML = `<form novalidate>${brandMark()}<h1>${esc(s.title)}</h1><p class="muted">${esc(s.intro)}</p>${s.body}<p class="error" role="alert">${esc(message)}</p>${s.submit ? `<button class="primary">${esc(s.submit)} ${icon('right')}</button>` : ''}<small>${s.foot}</small></form>`;
   const form = $('.entry form');
   form.onsubmit = submit;
   form.querySelector('input')?.focus();

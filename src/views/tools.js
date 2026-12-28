@@ -1,7 +1,7 @@
 import { register } from '../lib/dom.js';
-import { state, products, canEdit } from '../state.js';
+import { state, canEdit } from '../state.js';
 import { openBox, panel } from '../ui/modal.js';
-import { keys, display } from '../domain/attributes.js';
+import { comparisonCsv } from '../domain/export.js';
 import { signOut } from '../auth/session.js';
 import { go } from './workspace.js';
 
@@ -55,15 +55,8 @@ function exportMenu() {
   ]);
 }
 
-// Cells that start with = + @ - are prefixed so spreadsheets do not run them as formulas.
 function csv() {
-  const ps = products();
-  const rows = [
-    ['Product', ...ps.map((p) => p.brand + ' ' + p.name)],
-    ...keys().map((k) => [k, ...state.ids.map((n) => display(n, k) || 'Not found')]),
-    ['Source', ...ps.map((p) => p.url || '')],
-  ];
-  const body = rows.map((r) => r.map((x) => '"' + (/^[=+@\-]/.test(String(x)) ? "'" : '') + String(x).replaceAll('"', '""') + '"').join(';')).join('\r\n');
+  const body = comparisonCsv();
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob(['﻿' + body], { type: 'text/csv' }));
   a.download = (state.d?.name || 'Giordano').replace(/[^\w -]+/g, '') + '.csv';

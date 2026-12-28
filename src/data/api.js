@@ -1,88 +1,7 @@
 import { supabase } from './supabase.js';
+import { config } from '../config.js';
 import { state, canEdit } from '../state.js';
-import { FIELDS } from '../domain/attributes.js';
-
-// ---------------------------------------------------------------------------
-// Mapping between database rows and the objects the views use
-// ---------------------------------------------------------------------------
-
-export function productFromRow(r) {
-  const fields = {};
-  for (const f of FIELDS) fields[f.label] = r[f.col] === null || r[f.col] === undefined ? null : r[f.col];
-  if (fields['Tray weight'] !== null) fields['Tray weight'] = Number(fields['Tray weight']);
-  return {
-    id: r.id,
-    slug: r.slug,
-    brand: r.brand,
-    name: r.name,
-    own: r.is_own,
-    image: r.image_path,
-    logo: r.logo_path,
-    url: r.source_url,
-    fields,
-    extras: r.extras ?? {},
-    notes: r.field_notes ?? {},
-    origin: r.data_origin,
-    raw: r.raw_text ?? '',
-    createdBy: r.created_by,
-  };
-}
-
-function productToRow(p) {
-  const row = {
-    brand: p.brand,
-    name: p.name,
-    source_url: p.url || null,
-    image_path: p.image || null,
-    raw_text: p.raw || null,
-    extras: p.extras ?? {},
-    data_origin: p.origin ?? 'User supplied',
-  };
-  for (const f of FIELDS) row[f.col] = p.fields[f.label] ?? null;
-  return row;
-}
-
-export function comparisonFromRow(r) {
-  return {
-    id: r.id,
-    name: r.name,
-    list: (r.product_ids ?? []).map(Number),
-    pins: r.pins ?? [],
-    rows: r.added_rows ?? [],
-    hide: r.hidden_rows ?? [],
-    over: r.overrides ?? {},
-    diff: r.show_diff,
-    us: r.imperial,
-    note: r.note ?? '',
-    qty: r.egg_qty,
-    position: r.position,
-  };
-}
-
-function comparisonToRow(d) {
-  return {
-    name: d.name,
-    product_ids: d.list,
-    pins: d.pins ?? [],
-    added_rows: d.rows ?? [],
-    hidden_rows: d.hide ?? [],
-    overrides: d.over ?? {},
-    show_diff: !!d.diff,
-    imperial: !!d.us,
-    note: d.note || null,
-    egg_qty: d.qty ?? null,
-    position: d.position ?? 0,
-  };
-}
-
-const questionFromRow = (r) => ({
-  id: r.id,
-  productId: r.product_id,
-  q: r.question,
-  draft: r.draft,
-  done: r.done,
-  demo: r.is_sample,
-});
+import { productFromRow, productToRow, comparisonFromRow, comparisonToRow, questionFromRow } from '../domain/rows.js';
 
 function check({ data, error }) {
   if (error) throw error;
@@ -110,21 +29,44 @@ export async function updateMyName(name) {
 // Workspace data
 // ---------------------------------------------------------------------------
 
-export async function loadWorkspace() {
+async function fetchWorkspace() {
   const [p, c, q] = await Promise.all([
     supabase.from('products').select('*').order('is_own', { ascending: false }).order('id'),
     supabase.from('comparisons').select('*').order('position').order('created_at'),
     supabase.from('questions').select('*').order('created_at', { ascending: false }),
   ]);
-  state.products = check(p).map(productFromRow);
-  state.comparisons = check(c).map(comparisonFromRow);
-  state.questions = check(q).map(questionFromRow);
+  return {
+    products: check(p).map(productFromRow),
+    comparisons: check(c).map(comparisonFromRow),
+    questions: check(q).map(questionFromRow),
+  };
+}
+
+export async function loadWorkspace() {
+  Object.assign(state, await fetchWorkspace());
+}
+
+/**
+ * Picks up changes made elsewhere: by a colleague, or by an AI through the MCP
+ * server. Returns false when nothing changed or when `mayApply` says no, for
+ * example because someone started typing while the data was loading.
+ */
+export async function reloadWorkspace(mayApply) {
+  const fresh = await fetchWorkspace();
+  if (pending.size || saving || !mayApply()) return false;
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  if (same(fresh.products, state.products) && same(fresh.questions, state.questions) && same(fresh.comparisons.map(comparisonToRow), state.comparisons.map(comparisonToRow))) return false;
+  Object.assign(state, fresh);
+  fresh.comparisons.forEach(markSaved);
+  return true;
 }
 
 // Comparisons are saved shortly after the last change, so typing a note or
-// toggling a view option does not send a request per keystroke.
+// toggling a view option does not send a request per keystroke. Only columns that
+// changed are sent, so a save does not undo what someone else just changed.
 const pending = new Map();
 const lastSaved = new Map();
+let saving = 0;
 let onSaveError = () => {};
 export const setSaveErrorHandler = (fn) => (onSaveError = fn);
 
@@ -138,7 +80,12 @@ export function queueSave(d) {
     d.id,
     setTimeout(async () => {
       pending.delete(d.id);
-      const { error } = await supabase.from('comparisons').update(row).eq('id', d.id);
+      const before = JSON.parse(lastSaved.get(d.id) ?? '{}');
+      const patch = Object.fromEntries(Object.entries(row).filter(([k, v]) => JSON.stringify(v) !== JSON.stringify(before[k])));
+      if (!Object.keys(patch).length) return;
+      saving++;
+      const { error } = await supabase.from('comparisons').update(patch).eq('id', d.id);
+      saving--;
       if (error) onSaveError(error);
       else lastSaved.set(d.id, snapshot);
     }, 600),
@@ -275,4 +222,30 @@ export async function aiFields(text, fields, formats = {}) {
   const { data, error } = await supabase.functions.invoke('ai-extract', { body: { fields, formats, items: [{ id: 'p', text: text.slice(0, 4000) }] } });
   if (error) throw error;
   return data?.fields ?? {};
+}
+
+// ---------------------------------------------------------------------------
+// AI apps connected through the MCP server (OAuth server of Supabase Auth)
+// ---------------------------------------------------------------------------
+
+export const mcpUrl = () => `${config.supabaseUrl}/functions/v1/mcp`;
+
+/** Either { redirect } when access was given before, or { client, redirectUri } to ask for it. */
+export async function loadAuthorization(id) {
+  const data = check(await supabase.auth.oauth.getAuthorizationDetails(id));
+  return data.authorization_id ? { client: data.client, redirectUri: data.redirect_uri } : { redirect: data.redirect_url };
+}
+
+export async function decideAuthorization(id, allow) {
+  const { oauth } = supabase.auth;
+  const options = { skipBrowserRedirect: true };
+  return check(await (allow ? oauth.approveAuthorization(id, options) : oauth.denyAuthorization(id, options))).redirect_url;
+}
+
+export async function loadConnectedApps() {
+  return check(await supabase.auth.oauth.listGrants()) ?? [];
+}
+
+export async function disconnectApp(clientId) {
+  check(await supabase.auth.oauth.revokeGrant({ clientId }));
 }

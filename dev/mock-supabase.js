@@ -3,6 +3,8 @@
 import seed from './mock-data.json';
 
 const db = structuredClone(seed);
+db.grants = [{ client: { id: 'c1', name: 'Claude' }, scopes: ['email'], granted_at: '2026-12-28T09:00:00Z' }];
+globalThis.mockDb = db; // to simulate changes made elsewhere
 let nextId = 1000;
 let session = null;
 const listeners = new Set();
@@ -61,6 +63,16 @@ export function createClient() {
       async resetPasswordForEmail() { return { error: null }; },
       async updateUser() { return { error: null }; },
       async getSession() { return { data: { session } }; },
+      oauth: {
+        async getAuthorizationDetails(id) {
+          if (id === 'expired') return { data: null, error: { message: 'not found' } };
+          return { data: { authorization_id: id, redirect_uri: id === 'odd' ? 'https://unknown.example/cb' : 'https://claude.ai/api/mcp/auth_callback', client: { id: 'c1', name: 'Claude' }, scope: 'email profile' }, error: null };
+        },
+        async approveAuthorization() { return { data: { redirect_url: location.pathname + '?code=demo' }, error: null }; },
+        async denyAuthorization() { return { data: { redirect_url: location.pathname + '?error=access_denied' }, error: null }; },
+        async listGrants() { return { data: db.grants, error: null }; },
+        async revokeGrant({ clientId }) { db.grants = db.grants.filter((g) => g.client.id !== clientId); return { data: {}, error: null }; },
+      },
       async signOut() { session = null; emit('SIGNED_OUT'); return { error: null }; },
     },
     from: (table) => new Query(table),

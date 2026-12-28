@@ -1,7 +1,8 @@
 import { supabase, initialLinkType } from '../data/supabase.js';
 import { state } from '../state.js';
-import { loadProfile, loadWorkspace, loadCredentials, setSaveErrorHandler } from '../data/api.js';
+import { loadProfile, loadWorkspace, loadCredentials, setSaveErrorHandler, markSaved } from '../data/api.js';
 import { renderAuth } from './auth-view.js';
+import { hasAuthorizationRequest, renderConsent } from './consent.js';
 import { load, render } from '../views/workspace.js';
 import { closeModal, notice } from '../ui/modal.js';
 
@@ -63,10 +64,15 @@ async function enterWorkspace(session) {
     }
     state.profile = profile;
     state.role = role;
+    if (hasAuthorizationRequest()) {
+      renderConsent();
+      return;
+    }
     await loadWorkspace();
     await loadCredentials().catch(() => (state.credentials = []));
     state.logged = true;
     window.stopEgg?.();
+    state.comparisons.forEach(markSaved);
     if (state.comparisons.length) load(0);
     render();
   } catch {

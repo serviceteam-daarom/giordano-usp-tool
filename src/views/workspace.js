@@ -2,7 +2,7 @@ import { $, esc, act, register } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import { state, canEdit, isAdmin } from '../state.js';
 import { modal, notice } from '../ui/modal.js';
-import { queueSave, markSaved } from '../data/api.js';
+import { queueSave, markSaved, reloadWorkspace } from '../data/api.js';
 import { brandMark } from './common.js';
 import { renderCompare } from './compare.js';
 import { renderLibrary } from './products.js';
@@ -130,6 +130,29 @@ export function render() {
   if (page === 5) renderSettings(v);
 }
 
+// Coming back to this tab shows what colleagues or an AI changed in the meantime.
+let refreshing = false;
+async function refresh() {
+  const busy = () => !state.logged || modal().open || state.page === 5 || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName ?? '');
+  if (refreshing || document.hidden || busy()) return;
+  refreshing = true;
+  try {
+    const { page, tab, query } = state;
+    const openId = state.d?.id;
+    const scroll = window.scrollY;
+    if (!(await reloadWorkspace(() => !busy() && state.page === page && state.d?.id === openId))) return;
+    const i = state.comparisons.findIndex((d) => d.id === openId);
+    load(Math.max(0, i));
+    Object.assign(state, { page, tab: i < 0 ? 0 : tab, query: i < 0 ? '' : query });
+    render();
+    window.scrollTo(0, scroll);
+  } catch {
+    // Offline or signed out: keep what is on screen.
+  } finally {
+    refreshing = false;
+  }
+}
+
 function toggleNav() {
   document.body.classList.toggle('navopen');
   $('.mobileMenu')?.setAttribute('aria-expanded', document.body.classList.contains('navopen'));
@@ -137,6 +160,8 @@ function toggleNav() {
 
 export function initWorkspace() {
   register({ go, toggleNav, restore });
+  window.addEventListener('focus', refresh);
+  document.addEventListener('visibilitychange', refresh);
   document.addEventListener(
     'click',
     (e) => {
