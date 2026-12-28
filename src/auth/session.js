@@ -1,11 +1,11 @@
 import { supabase, initialLinkType } from '../data/supabase.js';
 import { state } from '../state.js';
-import { loadProfile, loadWorkspace, loadCredentials, setSaveErrorHandler, markSaved } from '../data/api.js';
+import { loadProfile, loadWorkspace, loadCredentials } from '../data/api.js';
 import { renderAuth } from './auth-view.js';
 import { config, domainList } from '../config.js';
 import { hasAuthorizationRequest, keepAuthorizationRequest, renderConsent } from './consent.js';
-import { load, render } from '../views/workspace.js';
-import { closeModal, notice } from '../ui/modal.js';
+import { render } from '../views/shell.js';
+import { closeModal } from '../ui/modal.js';
 
 /** Where Supabase sends people back to after email links. */
 export const appUrl = () => location.origin + location.pathname;
@@ -60,15 +60,14 @@ function resetState() {
     role: null,
     products: [],
     comparisons: [],
+    groups: [],
+    searches: [],
+    shares: [],
     questions: [],
     credentials: [],
-    d: null,
-    ids: [],
-    undo: [],
     logged: false,
-    page: 0,
+    dirty: false,
   });
-  state.rawCache.clear();
 }
 
 async function enterWorkspace(session) {
@@ -93,8 +92,6 @@ async function enterWorkspace(session) {
     await loadCredentials().catch(() => (state.credentials = []));
     state.logged = true;
     window.stopEgg?.();
-    state.comparisons.forEach(markSaved);
-    if (state.comparisons.length) load(0);
     render();
   } catch {
     renderAuth('signin', 'Could not load the workspace. Check your connection and try again.');
@@ -103,7 +100,7 @@ async function enterWorkspace(session) {
 
 /** Reads an error that Supabase put in the URL after an email link, then cleans the URL. */
 function linkError() {
-  const params = new URLSearchParams(location.hash.slice(1) || location.search.slice(1));
+  const params = new URLSearchParams((location.hash.startsWith('#/') ? '' : location.hash.slice(1)) || location.search.slice(1));
   const code = params.get('error_code') || params.get('error');
   if (!code) return '';
   history.replaceState(null, '', appUrl());
@@ -123,7 +120,6 @@ const linkScreen = initialLinkType === 'invite' ? 'welcome' : 'newpass';
 
 export function startSession() {
   const error = linkError();
-  setSaveErrorHandler(() => notice('Changes could not be saved. Check your connection.'));
   supabase.auth.onAuthStateChange((event, session) => {
     // Supabase advises not to await other Supabase calls inside this callback.
     setTimeout(() => {

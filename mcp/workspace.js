@@ -1,7 +1,7 @@
 // Loads the workspace for one MCP call and reuses the domain code of the tool,
 // so a brief, CSV or value read by an AI is the same as on screen.
 import { state } from '../src/state.js';
-import { productFromRow, comparisonFromRow, questionFromRow } from '../src/domain/rows.js';
+import { productFromRow, comparisonFromRow, questionFromRow, groupFromRow, searchFromRow } from '../src/domain/rows.js';
 import { FIELDS, fieldNames, fieldByLabel, extraNames, keys, get, isReviewed } from '../src/domain/attributes.js';
 import { normalize } from '../src/domain/normalize.js';
 import { ToolError } from './protocol.js';
@@ -20,6 +20,26 @@ export async function loadComparisons(db) {
 export async function loadQuestions(db) {
   return check(await db.from('questions').select('*').order('created_at', { ascending: false })).map(questionFromRow);
 }
+export async function loadGroups(db) {
+  return check(await db.from('product_groups').select('*').order('id')).map(groupFromRow);
+}
+export async function getGroup(db, id) {
+  const g = (await loadGroups(db)).find((x) => x.id === id);
+  if (!g) throw new ToolError(`No product group with id ${id}. Use list_product_groups to see the ids.`);
+  return g;
+}
+
+/** Runs synchronous domain code on the whole library, as the tool does on screen. */
+export async function withLibrary(db, fn) {
+  const [products, groups, searches] = await Promise.all([loadProducts(db), loadGroups(db), db.from('market_searches').select('*').order('country').then(check)]);
+  Object.assign(state, { products, groups, searches: searches.map(searchFromRow) });
+  try {
+    return fn(products);
+  } finally {
+    Object.assign(state, { products: [], groups: [], searches: [] });
+  }
+}
+
 export async function getProduct(db, id) {
   const row = check(await db.from('products').select('*').eq('id', id).maybeSingle());
   if (!row) throw new ToolError(`No product with id ${id}. Use list_products to see the ids.`);
@@ -47,7 +67,7 @@ export function withComparison(products, comparison, fn) {
   }
 }
 
-export const productLine = (p) => ({ id: p.id, brand: p.brand, name: p.name, giordano_product: p.own, url: p.url });
+export const productLine = (p) => ({ id: p.id, brand: p.brand, name: p.name, giordano_product: p.own, ...(p.own ? {} : { country: p.country || null }), url: p.url });
 
 export function productDetails(p) {
   return {
@@ -55,6 +75,10 @@ export function productDetails(p) {
     image: p.image,
     specifications: Object.fromEntries(FIELDS.map((f) => [f.label, p.fields[f.label] === null ? null : p.fields[f.label] + (f.unit ?? '')])),
     extra_attributes: p.extras,
+    product_group_id: p.groupId,
+    description: p.description || null,
+    usps: p.usps,
+    ...(p.own ? { applications: p.applications, search_words: p.keywords, usps_we_do_not_have: p.uspsNot } : { competes_with_product_ids: p.competesWith }),
     notes: p.notes,
     data_origin: p.origin,
     has_source_text: !!p.raw,

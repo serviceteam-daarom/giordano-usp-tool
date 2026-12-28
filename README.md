@@ -1,6 +1,6 @@
 # Giordano Tray Studio
 
-Vergelijk Giordano's eierbakken met die van concurrenten en zet de verschillen om in verkoopargumenten. Gebouwd door daar-om.nl voor Giordano Global.
+Start bij een product van Giordano, vind concurrenten per land, vergelijk USP's en specificaties en zet de verschillen om in verkoopargumenten. Gebouwd door daar-om.nl voor Giordano Global.
 
 De tool draait als statische site op GitHub Pages. Inloggen, rechten en opslag lopen via [Supabase](https://supabase.com) (gratis plan).
 
@@ -8,23 +8,25 @@ De tool draait als statische site op GitHub Pages. Inloggen, rechten en opslag l
 
 | Onderdeel | Wat het doet |
 | --- | --- |
-| Compare | Vergelijkingstabel met pinnen, verschillen, eenheden (metrisch/US), extra attributen en reviews per cel |
-| Products | Productbibliotheek, eigen concurrenten toevoegen (met foto, of door een productpagina te laten uitlezen) |
-| Questions | Gedeelde inbox met vragen van bezoekers en conceptantwoorden |
-| Sales brief | Top 3 USP's en samenvatting, klaar om te kopiëren |
-| Projects | Alle vergelijkingen van het team |
-| Settings | Account, wachtwoord, je AI koppelen, teambeheer (admin) en API-sleutels (admin) |
+| Our products | Startscherm. Per product: omschrijving, specificaties en foto, alle concurrenten per land, USP's (uniek, gedeeld, ontbrekend) en alle specificaties in één tabel |
+| Find competitors with AI | Zoekt per land in de landstaal, op basis van toepassing, zoekwoorden en omschrijving. Toont ook wat is weggelaten en waarom. Bedrijven van de Giordano-groep (zoals GI-OVO) tellen nooit als concurrent |
+| Competitors | Alle concurrenten, te filteren op land, product en claim |
+| Comparisons | Verkoopargumenten, antwoorden op bezwaren (alleen intern), gespreksmodus, trayrekenmachine en opgeslagen vergelijkingen |
+| Share with customer | Kies wat de klant ziet: link (90 dagen, te stoppen), PDF of mailtekst |
+| Product groups | Zelf een productgroep maken en bepalen wat je vergelijkt, of meer of minder beter is en welke USP's tellen |
+| Questions | Vragen van klanten met een antwoord voor het hele team |
+| Settings | Account, team (admin), je AI koppelen en sleutels voor web en AI (admin) |
 | MCP | Alles hierboven lezen en bewerken vanuit Claude, ChatGPT of een andere AI |
 
 ## Rechten
 
 | Rol | Mag |
 | --- | --- |
-| `viewer` | Alles bekijken, sales brief kopiëren, CSV exporteren, calculator |
-| `editor` | Plus vergelijkingen bewerken, concurrenten toevoegen, vragen beantwoorden |
+| `viewer` | Alles bekijken, verkoopargumenten kopiëren, printen, CSV downloaden |
+| `editor` | Plus concurrenten zoeken en bewerken, vergelijkingen opslaan, productgroepen, klantlinks, vragen beantwoorden |
 | `admin` | Plus team beheren (rollen, blokkeren), API-sleutels, Giordano's eigen producten |
 
-Iedereen met een adres op `@daar-om.nl` of `@giordanoglobal.com` kan zelf inloggen met Google en krijgt dan de rol `editor`. Een admin kan rollen aanpassen of iemand blokkeren (blokkeren houdt iemand buiten, verwijderen niet: die kan opnieuw inloggen). Daarnaast nodigt een admin collega's uit in de tool via **Settings > Team & access > Invite**: dat maakt het account aan en stuurt een uitnodigingsmail (24 uur geldig). Lukt mailen niet, dan toont de tool een persoonlijke link om privé te delen. Accounts verwijderen kan met het prullenbak-icoon in de teamlijst; blokkeren pauzeert alleen de toegang. De collega kiest daarmee zelf een wachtwoord. Wachtwoord vergeten? De admin maakt via **New sign-in link** een nieuwe link. Er wordt geen mail verstuurd, want de ingebouwde mail van Supabase bereikt alleen het Supabase-team. Alleen adressen op `@daar-om.nl` en `@giordanoglobal.com` worden geaccepteerd. Nieuwe accounts krijgen de standaardrol van hun domein (nu `editor`, aan te passen in de tabel `allowed_domains`).
+Iedereen met een adres op `@daar-om.nl` of `@giordanoglobal.com` kan zelf inloggen met Google en krijgt dan de rol `editor`. Een admin kan rollen aanpassen of iemand blokkeren (blokkeren houdt iemand buiten, verwijderen niet: die kan opnieuw inloggen). Daarnaast nodigt een admin collega's uit in de tool via **Settings > Team > Invite someone**: dat maakt het account aan en stuurt een uitnodigingsmail (24 uur geldig). Lukt mailen niet, dan toont de tool een persoonlijke link om privé te delen. Accounts verwijderen kan met Delete in de teamlijst; blokkeren pauzeert alleen de toegang. De collega kiest daarmee zelf een wachtwoord. Wachtwoord vergeten? De admin maakt via **New sign-in link** een nieuwe link. Er wordt geen mail verstuurd, want de ingebouwde mail van Supabase bereikt alleen het Supabase-team. Alleen adressen op `@daar-om.nl` en `@giordanoglobal.com` worden geaccepteerd. Nieuwe accounts krijgen de standaardrol van hun domein (nu `editor`, aan te passen in de tabel `allowed_domains`).
 
 ## Je AI koppelen (MCP)
 
@@ -38,9 +40,9 @@ Je logt in met je Tray Studio-account en geeft toestemming. De AI kan daarna pre
 
 | Rol | Tools |
 | --- | --- |
-| `viewer` | 11: overzicht, producten, vergelijkingen, sales brief, CSV, calculator, vragen lezen |
-| `editor` | 26: plus producten, vergelijkingen, celwaardes en vragen toevoegen, bewerken en verwijderen, concurrenten zoeken, pagina's uitlezen, AI-extractie |
-| `admin` | 33: plus Giordano's eigen producten, team, rollen, uitnodigingen en API-providers |
+| `viewer` | 14: overzicht, producten, concurrenten en USP's per product, vergelijkingen, sales brief, CSV, calculator, vragen, productgroepen, klantlinks |
+| `editor` | 33: plus alles hiervan toevoegen, bewerken en verwijderen, concurrenten zoeken per land, pagina's uitlezen, klantlinks maken en stoppen |
+| `admin` | 41: plus Giordano's eigen producten, productgroepen verwijderen, team, rollen, uitnodigingen en API-providers |
 
 Niet via de MCP: je eigen wachtwoord wijzigen, een foto vanaf je computer uploaden (wel via een webadres) en de lijst met toegestane e-maildomeinen.
 
@@ -56,16 +58,17 @@ src/
   state.js                 wat er op het scherm staat, rolchecks
   auth/                    inloggen, account maken, wachtwoord herstellen
   data/                    Supabase-client en alle databasecalls
-  domain/                  attributen, waardes uitlezen, USP's en samenvatting
-  views/                   één bestand per scherm
+  domain/                  rekenmotor (compare.js): concurrenten, USP's, wie wint, wat zeg je; plus attributen en notatie
+  views/                   één bestand per scherm; shell.js regelt menu en adressen (#/product/1/usps)
   ui/                      dialoog, meldingen
   egg/                     het 3D-ei op het inlogscherm (three.js, alleen daar geladen)
-  styles/                  CSS in cascadevolgorde
+  styles/                  login.css (alleen inloggen) en studio.css (de tool), nooit tegelijk actief
 public/                    productfoto's, logo's, ei-geometrie
 supabase/
   migrations/              schema, rechten, domeincheck, Vault, startdata
   functions/read-page      productpagina server-side uitlezen
   functions/ai-extract     attribuutwaarde laten vinden door Claude of OpenAI
+  functions/research       concurrenten per land, pagina's uitlezen, foto's kopiëren
   functions/mcp            MCP-server (gegenereerd uit mcp/)
 mcp/                       broncode van de MCP-server: tools, protocol, tests
 dev/                       nepbackend voor `npm run dev:mock`
@@ -111,12 +114,11 @@ npm run dev           # tegen je echte Supabase-project
 2. **Settings > Secrets and variables > Actions > Variables**: `VITE_SUPABASE_URL` en `VITE_SUPABASE_PUBLISHABLE_KEY` (Project Settings > API Keys in Supabase).
 3. Push naar `main`. De workflow **Deploy to GitHub Pages** bouwt en publiceert.
 
-### 3. Tavily en AI-sleutels (optioneel)
+### 3. Tavily en AI-sleutels
 
-Met een **Tavily**-sleutel (Settings > API providers) werkt de wizard **Find competitors**: kies een Giordano-product of haal een product op van een website (met foto), laat concurrerende bedrijven en hun vergelijkbare product zoeken, en vergelijk alle specificaties naast elkaar voordat je opslaat. Waarden staan in een vaste korte notatie (g, mm, aantal, materiaal), en stelt bij *Add attribute* automatisch waarden voor. Alles blijft aanpasbaar; je kunt altijd je eigen waarde invullen. Met een AI-provider erbij worden bedrijvenlijst en productvelden nauwkeuriger.
+Voor **Find competitors with AI** zijn twee sleutels nodig (Settings > Web search and AI): **Tavily** voor het zoeken en één AI-provider die de resultaten leest. Per land kost dat ongeveer 3 zoekopdrachten bij Tavily en 2 vragen aan de AI; een pagina uitlezen kost er 1 van elk. Waarden die niet letterlijk in de bron staan, worden weggegooid. Leeg betekent "niet gevonden", nooit "nee". Zonder sleutels kun je concurrenten zelf invullen of een productlink plakken.
 
-
-Een admin vult in de tool bij **Settings > API providers** een sleutel in voor OpenRouter, Anthropic of OpenAI en kiest een voorkeursprovider. Bij OpenRouter kies je het model uit een live lijst (filter "Free only"); `openrouter/free` kiest zelf een gratis model. Gratis modellen hebben limieten en sommige aanbieders gebruiken de prompts voor training, dus stop er geen vertrouwelijke klantdata in. Daarna werkt **Extract with AI** bij het toevoegen van attributen. Zie [SECURITY.md](SECURITY.md) voor hoe dat is afgeschermd.
+Een admin vult in de tool bij **Settings > Web search and AI** een sleutel in voor OpenRouter, Anthropic of OpenAI en kiest een voorkeursprovider. Bij OpenRouter kies je het model uit een live lijst (filter "Free only"); `openrouter/free` kiest zelf een gratis model. Gratis modellen hebben limieten en sommige aanbieders gebruiken de prompts voor training, dus stop er geen vertrouwelijke klantdata in. Zie [SECURITY.md](SECURITY.md) voor hoe dat is afgeschermd.
 
 ## Gratis plan, waar je op let
 

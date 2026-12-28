@@ -2,7 +2,7 @@ import { $, esc, act, register } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import { assetUrl } from '../lib/format.js';
 import { domainAllowed, domainList } from '../config.js';
-import { brandMark } from '../views/common.js';
+import { setTheme } from '../ui/theme.js';
 import { startEgg } from '../egg/egg.js';
 import { signIn, signInWithGoogle, googleEnabled, requestReset, setNewPassword, signOut, finishRecovery } from './session.js';
 
@@ -70,11 +70,14 @@ const screens = {
   }),
 };
 
+const brandMark = () => `<div class="brand"><img alt="Giordano" src="${esc(assetUrl('img/brands/giordano.png'))}"><span>Tray Studio</span></div>`;
+
 let mode = 'signin';
 
 /** Shows the sign-in screen. Keeps the poster (and its egg) when only the form changes. */
 export function renderAuth(next = 'signin', message = '', extra = '') {
   mode = next;
+  setTheme('login');
   const s = screens[next](extra);
   const root = $('#root');
   if (!root.querySelector('.login')) {

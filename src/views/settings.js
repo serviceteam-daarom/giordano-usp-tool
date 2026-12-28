@@ -1,11 +1,11 @@
 import { $, esc, act, onChange, register } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import { state, isAdmin } from '../state.js';
-import { openBox, closeModal, notice } from '../ui/modal.js';
+import { openBox, closeModal, notice, copyText } from '../ui/modal.js';
 import { loadCredentials, saveCredential, deleteCredential, loadTeam, setUserAccess, updateMyName, inviteUser, newSignInLink, deleteUser, mcpUrl, loadConnectedApps, disconnectApp } from '../data/api.js';
 import { supabase } from '../data/supabase.js';
 import { signOut } from '../auth/session.js';
-import { render } from './workspace.js';
+import { view, render } from './shell.js';
 import { errorText } from './common.js';
 import { config, domainList } from '../config.js';
 import { loadOpenRouterModels, isFree, priceLabel } from '../data/openrouter.js';
@@ -18,44 +18,46 @@ const PROVIDERS = [
   { id: 'other', name: 'Other AI', description: 'Custom provider and model', ai: true },
 ];
 const ROLE_TEXT = {
-  viewer: 'Can view comparisons, copy the sales brief and export.',
-  editor: 'Can also edit comparisons, add competitors and answer questions.',
-  admin: 'Can also manage the team, API keys and Giordano products.',
+  viewer: 'You can view everything, copy selling points and print.',
+  editor: 'You can also find and change competitors, save comparisons and share with customers.',
+  admin: 'You can also change our own products, the team and the keys.',
 };
+
+const ROLE_NAMES = { viewer: 'Can view', editor: 'Can edit', admin: 'Can manage everything' };
 
 let team = null;
 let apps = [];
 
-export function onLeaveSettings() {
-  team = null;
-}
+const TABS = { account: 'My account', team: 'Team', ai: 'Connect your AI', keys: 'Web search and AI' };
 
-export function renderSettings(v) {
+view('settings', (tab = 'account') => {
   const me = state.profile;
   const admin = isAdmin();
-  v.innerHTML = `<div class="settings">
-<div class="start"><div><h3>${esc(me.full_name || me.email)}</h3><p class="toptext">${esc(me.email)} · ${esc(state.role)}. ${ROLE_TEXT[state.role] ?? ''}</p></div><button class="btn end" ${act('editName')}>${icon('pencil')} Edit name</button></div>
-<div class="row"><span class="mark">${icon('lock')}</span><div class="titleline"><h3>Password</h3><p>At least 12 characters. You stay signed in on this device.</p></div><div class="end flex"><button class="circle" aria-label="Change password" title="Change password" ${act('changePassword')}>${icon('pencil')}</button></div></div>
-
-${admin ? `<div class="section mono">Team & access</div><div class="row"><span class="mark">${icon('users')}</span><div class="titleline"><h3>Invite a colleague</h3><p>Creates the account and gives you a personal link to share. They choose their own password.</p></div><div class="end flex"><button class="primary" ${act('inviteColleague')}>${icon('plus')} Invite</button></div></div><div id="team"><div class="row"><p>Loading team…</p></div></div>` : ''}
-
-<div class="section mono">Connect your AI</div>
-<div class="row"><span class="mark">${icon('chat')}</span><div class="titleline"><h3>Work in Tray Studio from Claude or ChatGPT</h3><p>Your AI can read and edit everything you can, with your own account and role (${esc(state.role)}).</p><p class="mcpurl">${esc(mcpUrl())}</p></div><div class="end flex"><button class="primary" ${act('connectAi')}>${icon('plus')} Connect</button></div></div>
-<div id="apps"></div>
-
-<div class="section mono">API providers</div>
-${PROVIDERS.map((p) => providerRow(p, admin)).join('')}
-<div class="row"><div><h3>How keys are stored</h3><p>Keys are encrypted in Supabase Vault and only used by server functions. They are never sent back to a browser, so this page only shows the last four characters. ${
-    admin ? 'Only admins can add or replace keys.' : 'Ask an admin to add or replace keys.'
-  }</p></div></div>
-
-<div class="section mono">Privacy & access</div>
-<div class="row"><div><h3>Who can sign in</h3><p>Only accounts with a confirmed ${esc(domainList())} email address. They can start by themselves with Google and get the default role of their domain. Admins can change roles or block access at any time.</p></div></div>
-<div class="row"><div><h3>Shared workspace</h3><p>Comparisons, competitors, notes and questions are saved for the whole team. View options such as compact rows stay on this device.</p></div></div>
-<div class="row"><button ${act('about')}>${icon('info')} About product data</button><button class="end" ${act('signOut')}>Sign out ${icon('right')}</button></div></div>`;
-  if (admin) refreshTeam();
-  refreshApps();
-}
+  const tabs = Object.entries(TABS).filter(([k]) => admin || k !== 'team');
+  const open = tabs.some(([k]) => k === tab) ? tab : 'account';
+  const line = (title, text, action = '') => `<div class="line"><div><h3>${title}</h3><p class="muted small">${text}</p></div>${action}</div>`;
+  const body = {
+    account: () =>
+      line('Name', esc(me.full_name || 'Not filled in'), `<button class="txt" ${act('editName')}>Change</button>`) +
+      line('Email', esc(me.email)) +
+      line('What you can do', `${esc(state.role[0].toUpperCase() + state.role.slice(1))}. ${ROLE_TEXT[state.role] ?? ''}`) +
+      line('Password', 'Only needed when you do not sign in with Google.', `<button class="txt" ${act('changePassword')}>Change</button>`) +
+      line('Sign out', 'On this device.', `<button class="btn" ${act('signOut')}>Sign out</button>`),
+    team: () =>
+      `<p class="muted" style="margin-bottom:16px">Everyone with a ${esc(domainList())} address can sign in with Google. To keep someone out, use Block.</p><div id="team"><p>Loading team</p></div><button class="btn" style="margin-top:20px" ${act('inviteColleague')}>Invite someone</button>`,
+    ai: () =>
+      `<p class="muted" style="margin-bottom:18px">Ask Claude or ChatGPT to prepare a comparison for you. It works with your own account and can do what you can do (${esc(state.role)}).</p><code>${esc(mcpUrl())}</code><button class="txt" ${act('copyMcpUrl')}>${icon('copy')} Copy address</button><ol class="stack" style="gap:14px;margin-top:16px"><li><h3>Claude</h3><p>Settings, Connectors, Add custom connector. Paste the address and choose Connect.</p></li><li><h3>ChatGPT and other apps</h3><p>Add a custom connector or MCP server with this address and choose OAuth. Leave the client ID empty.</p></li><li><h3>Claude Code</h3><code style="margin-top:6px">claude mcp add --transport http tray-studio ${esc(mcpUrl())}</code></li></ol><p class="muted" style="margin:18px 0">Changes your AI makes are saved for the whole team right away.</p><div id="apps"></div>`,
+    keys: () =>
+      `<p class="muted" style="margin-bottom:16px">To find competitors, AI needs Tavily for web search and one AI provider to read the results. ${admin ? 'Keys are encrypted and never shown again.' : 'Only admins can change this.'}</p>${PROVIDERS.map((p) => providerRow(p, admin)).join('')}`,
+  }[open];
+  return {
+    html: `<div class="page"><h1 style="margin-bottom:28px">Settings</h1><div class="set"><nav aria-label="Settings">${tabs.map(([k, t]) => `<a href="#/settings/${k}" class="${k === open ? 'on' : ''}" ${k === open ? 'aria-current="page"' : ''}>${t}</a>`).join('')}</nav><div><h2 style="margin-bottom:16px">${TABS[open]}</h2>${body()}</div></div></div>`,
+    after: () => {
+      if (open === 'team') refreshTeam();
+      if (open === 'ai') refreshApps();
+    },
+  };
+});
 
 async function refreshApps() {
   try {
@@ -65,22 +67,17 @@ async function refreshApps() {
   }
   const box = $('#apps');
   if (!box) return;
-  box.innerHTML = apps
-    .map(
-      (a, i) =>
-        `<div class="row"><span class="mark">${esc((a.client.name || '?').slice(0, 2).toUpperCase())}</span><div class="titleline"><h3>${esc(a.client.name || 'Unknown app')}</h3><p>Connected ${esc(
-          new Date(a.granted_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }),
-        )}</p></div><div class="end flex"><button class="btn" ${act('disconnectAi', i)}>Disconnect</button></div></div>`,
-    )
-    .join('');
-}
-
-function connectAi() {
-  openBox(
-    'Connect your AI',
-    `<p>Add this address as a custom connector (MCP server) in your AI app. It then opens Tray Studio, where you sign in and allow access.</p><textarea readonly id="mcpurl" aria-label="MCP server address" style="height:76px">${esc(mcpUrl())}</textarea><button class="primary" ${act('copyMcpUrl')}>${icon('copy')} Copy address</button>
-<p><b>Claude</b><br>Settings, Connectors, Add custom connector. Paste the address and choose Connect.</p><p><b>Claude Code</b><br><code>claude mcp add --transport http tray-studio ${esc(mcpUrl())}</code></p><p><b>ChatGPT and other apps</b><br>Add a custom connector or MCP server with this address and choose OAuth. Leave the client ID empty.</p><p class="muted">Changes your AI makes are saved for the whole team right away.</p>`,
-  );
+  box.innerHTML = apps.length
+    ? '<h3 style="padding-bottom:10px">Connected apps</h3>' +
+      apps
+        .map(
+          (a, i) =>
+            `<div class="line"><div><h3>${esc(a.client.name || 'Unknown app')}</h3><p class="muted small">Connected ${esc(
+              new Date(a.granted_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }),
+            )}</p></div><button class="txt" ${act('disconnectAi', i)}>Disconnect</button></div>`,
+        )
+        .join('')
+    : '';
 }
 
 async function disconnectAi(i, button) {
@@ -97,20 +94,16 @@ async function disconnectAi(i, button) {
 
 function providerRow(p, admin) {
   const saved = state.credentials.find((c) => c.provider === p.id);
-  const title = saved?.display_name || p.name;
-  const sub = saved ? [saved.model || p.description, 'key ' + saved.key_hint].filter(Boolean).join(' · ') : p.description;
-  return `<div class="row"><span class="mark">${icon(p.ai ? 'chat' : 'search')}</span><div class="titleline"><h3>${esc(title)}${
-    saved?.is_preferred ? '<span class="activecheck">Preferred</span>' : ''
-  }</h3><p>${esc(sub)}</p></div><div class="end flex"><span class="state ${saved ? 'positive' : ''}">${saved ? 'Key saved' : 'No key'}</span>${
-    admin ? `<button class="circle" aria-label="${saved ? 'Edit' : 'Set up'} ${p.name}" title="${saved ? 'Edit' : 'Set up'} ${p.name}" ${act('credential', p.id)}>${icon(saved ? 'pencil' : 'plus')}</button>` : ''
-  }</div></div>`;
+  if (!saved && p.id === 'other') return '';
+  const sub = saved ? [saved.is_preferred ? 'In use' : 'Key saved', saved.model, 'key ' + saved.key_hint].filter(Boolean).join(', ') : `${p.description}. No key yet`;
+  return `<div class="line"><div><h3>${esc(saved?.display_name || p.name)}${p.ai ? '' : ' (web search)'}</h3><p class="muted small">${esc(sub)}</p></div>${admin ? `<button class="${saved ? 'txt' : 'btn'}" ${act('credential', p.id)}>${saved ? 'Change' : 'Set up'}</button>` : ''}</div>`;
 }
 
 async function refreshTeam() {
   try {
     team = await loadTeam();
   } catch (err) {
-    if ($('#team')) $('#team').innerHTML = `<div class="row"><p>${esc(errorText(err, 'Could not load the team.'))}</p></div>`;
+    if ($('#team')) $('#team').innerHTML = `<p>${esc(errorText(err, 'Could not load the team.'))}</p>`;
     return;
   }
   const box = $('#team');
@@ -119,13 +112,9 @@ async function refreshTeam() {
     .map((u) => {
       const self = u.id === state.profile.id;
       const domainOk = config.allowedDomains.includes(u.email.split('@').pop());
-      return `<div class="row"><span class="mark">${esc((u.full_name || u.email).slice(0, 2).toUpperCase())}</span><div class="titleline"><h3>${esc(u.full_name || u.email.split('@')[0])}${
-        self ? '<span class="activecheck">You</span>' : ''
-      }</h3><p>${esc(u.email)}${u.disabled ? ' · blocked' : ''}${domainOk ? '' : ' · domain not allowed'}</p></div><div class="end flex"><select aria-label="Role for ${esc(u.email)}" ${
-        self ? 'disabled' : ''
-      } ${onChange('setRole', u.id)}>${['viewer', 'editor', 'admin'].map((r) => `<option value="${r}" ${u.role === r ? 'selected' : ''}>${r[0].toUpperCase() + r.slice(1)}</option>`).join('')}</select>${
-        self ? '' : `<button class="btn" ${act('signInLink', u.id)}>New sign-in link</button><button class="btn" ${act('toggleBlock', u.id)}>${u.disabled ? 'Unblock' : 'Block'}</button><button class="circle" aria-label="Delete ${esc(u.email)}" title="Delete account" ${act('removeUser', u.id)}>${icon('trash')}</button>`
-      }</div></div>`;
+      return `<div class="line"><div><h3>${esc(u.full_name || u.email.split('@')[0])}${self ? ' (you)' : ''}</h3><p class="muted small">${esc(u.email)}${u.disabled ? ', blocked' : ''}${domainOk ? '' : ', domain not allowed'}</p></div><div class="row"><select class="in" aria-label="Role for ${esc(u.email)}" ${self ? 'disabled' : ''} ${onChange('setRole', u.id)}>${Object.entries(ROLE_NAMES)
+        .map(([r, t]) => `<option value="${r}" ${u.role === r ? 'selected' : ''}>${t}</option>`)
+        .join('')}</select>${self ? '' : `<button class="txt small" ${act('toggleBlock', u.id)}>${u.disabled ? 'Unblock' : 'Block'}</button><button class="txt small" ${act('signInLink', u.id)}>New sign-in link</button><button class="txt small" ${act('removeUser', u.id)}>Delete</button>`}</div></div>`;
     })
     .join('');
 }
@@ -169,9 +158,7 @@ function showLink(title, email, link, intro) {
 function inviteColleague() {
   openBox(
     'Invite a colleague',
-    `<form autocomplete="off"><label>Full name<input id="invname" maxlength="80" required></label><label>Work email<input id="invemail" type="email" maxlength="254" required placeholder="name@giordanoglobal.com"></label><label>Role<select id="invrole">${['viewer', 'editor', 'admin']
-      .map((r) => `<option value="${r}" ${r === 'editor' ? 'selected' : ''}>${r[0].toUpperCase() + r.slice(1)} · ${ROLE_TEXT[r]}</option>`)
-      .join('')}</select></label><p class="error" role="alert"></p><button class="primary">Create invitation link</button></form>`,
+    `<form autocomplete="off"><label>Full name<input id="invname" maxlength="80" required></label><label>Work email<input id="invemail" type="email" maxlength="254" required placeholder="name@giordanoglobal.com"></label><label>Role<select id="invrole">${Object.entries(ROLE_NAMES).map(([r, t]) => `<option value="${r}" ${r === 'editor' ? 'selected' : ''}>${t}</option>`).join('')}</select></label><p class="error" role="alert"></p><button class="primary">Create invitation link</button></form>`,
   );
   const form = $('#modal form');
   form.onsubmit = async (e) => {
@@ -430,17 +417,8 @@ function changePassword() {
 
 export function initSettings() {
   register({
-    connectAi,
     disconnectAi,
-    copyMcpUrl: async () => {
-      const field = $('#mcpurl');
-      try {
-        await navigator.clipboard.writeText(field.value);
-        notice('Address copied');
-      } catch {
-        field.select();
-      }
-    },
+    copyMcpUrl: () => copyText(mcpUrl(), 'Address copied'),
     credential,
     removeKey,
     confirmRemoveKey,
@@ -465,6 +443,6 @@ export function initSettings() {
     },
     editName,
     changePassword,
-    signOutSettings: () => signOut(),
+    signOut: () => signOut(),
   });
 }

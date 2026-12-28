@@ -36,8 +36,35 @@
    "data_origin": "Giordano Global",
    "raw_text": null,
    "created_by": null,
-   "created_at": "2026-12-16T14:06:59.016249+00:00",
-   "updated_at": "2026-12-16T14:06:59.016249+00:00"
+   "created_at": "2026-12-28T12:16:39.278206+00:00",
+   "updated_at": "2026-12-28T12:16:39.335763+00:00",
+   "group_id": 1,
+   "description": "Reusable egg tray of virgin HDPE for small and medium eggs up to 64 g. Reinforced edges keep it stable and centrepieces let full trays stack securely.",
+   "applications": [
+    "Collecting eggs at layer farms",
+    "Storing eggs",
+    "Transport to the packing station"
+   ],
+   "keywords": [
+    "plastic egg tray 30 eggs",
+    "reusable egg flat",
+    "HDPE egg tray",
+    "egg transport tray"
+   ],
+   "usps": [
+    "Virgin plastic",
+    "Reinforced edges",
+    "Stackable",
+    "UV protection",
+    "Own colour or logo",
+    "Hygiene treatment",
+    "Warranty",
+    "Reusable",
+    "Less egg breakage"
+   ],
+   "usps_not": [],
+   "country": null,
+   "competes_with": []
   },
   {
    "id": 2,
@@ -48,7 +75,7 @@
    "image_path": "img/products/jumbo-2-0-tray.webp",
    "logo_path": "img/brands/giordano.png",
    "source_url": "https://giordanoglobal.com/products/egg-handling/jumbo-2-0-tray/",
-   "egg_size": "90 g limit unclear",
+   "egg_size": "Up to 90 g",
    "eggs_per_tray": 30,
    "material": "Virgin HDPE",
    "tray_weight_g": 145.0,
@@ -70,14 +97,39 @@
     "Recycled material": "Virgin HDPE"
    },
    "field_notes": {
-    "Egg size": "The product description and specification disagree. Confirm with Giordano.",
     "Eggs per tray": "Counted from the product image."
    },
    "data_origin": "Giordano Global",
    "raw_text": null,
    "created_by": null,
-   "created_at": "2026-12-16T14:06:59.016249+00:00",
-   "updated_at": "2026-12-16T14:06:59.016249+00:00"
+   "created_at": "2026-12-28T12:16:39.278206+00:00",
+   "updated_at": "2026-12-28T12:16:39.336719+00:00",
+   "group_id": 1,
+   "description": "Reusable egg tray of virgin HDPE for medium to extra large eggs up to 90 g. UV stabilised, so it can be used outdoors again and again.",
+   "applications": [
+    "Handling eggs at breeder farms",
+    "Storing eggs",
+    "Transport of extra large eggs"
+   ],
+   "keywords": [
+    "jumbo egg tray plastic",
+    "egg tray extra large eggs",
+    "reusable egg flat 30"
+   ],
+   "usps": [
+    "Virgin plastic",
+    "Reinforced edges",
+    "Stackable",
+    "UV protection",
+    "Own colour or logo",
+    "Hygiene treatment",
+    "Warranty",
+    "Reusable",
+    "Less egg breakage"
+   ],
+   "usps_not": [],
+   "country": null,
+   "competes_with": []
   },
   {
    "id": 3,
@@ -110,8 +162,30 @@
    "data_origin": "Giordano Global",
    "raw_text": null,
    "created_by": null,
-   "created_at": "2026-12-16T14:06:59.016249+00:00",
-   "updated_at": "2026-12-16T14:06:59.016249+00:00"
+   "created_at": "2026-12-28T12:16:39.278206+00:00",
+   "updated_at": "2026-12-28T12:16:39.337202+00:00",
+   "group_id": 1,
+   "description": "Reusable HDPE tray for 20 turkey, duck or goose eggs up to 160 g. The flexible construction absorbs impact.",
+   "applications": [
+    "Hatcheries",
+    "Turkey, duck and goose farms",
+    "Transport of large eggs"
+   ],
+   "keywords": [
+    "turkey egg tray plastic",
+    "duck egg tray 20 eggs",
+    "goose egg tray"
+   ],
+   "usps": [
+    "Stackable",
+    "Own colour or logo",
+    "Warranty",
+    "Reusable",
+    "Less egg breakage"
+   ],
+   "usps_not": [],
+   "country": null,
+   "competes_with": []
   },
   {
    "id": 4,
@@ -138,8 +212,23 @@
    "data_origin": "BYPC",
    "raw_text": null,
    "created_by": null,
-   "created_at": "2026-12-16T14:06:59.016249+00:00",
-   "updated_at": "2026-12-16T14:06:59.016249+00:00"
+   "created_at": "2026-12-28T12:16:39.278206+00:00",
+   "updated_at": "2026-12-28T12:16:39.338024+00:00",
+   "group_id": 1,
+   "description": "PP tray with a separate groove for every egg.",
+   "applications": [],
+   "keywords": [],
+   "usps": [
+    "Own colour or logo",
+    "Stackable",
+    "Less egg breakage"
+   ],
+   "usps_not": [],
+   "country": "China",
+   "competes_with": [
+    1,
+    2
+   ]
   },
   {
    "id": 5,
@@ -170,8 +259,24 @@
    "data_origin": "EggCartons.com",
    "raw_text": null,
    "created_by": null,
-   "created_at": "2026-12-16T14:06:59.016249+00:00",
-   "updated_at": "2026-12-16T14:06:59.016249+00:00"
+   "created_at": "2026-12-28T12:16:39.278206+00:00",
+   "updated_at": "2026-12-28T12:16:39.338024+00:00",
+   "group_id": 1,
+   "description": "Lightweight tray of recycled, BPA free plastic.",
+   "applications": [],
+   "keywords": [],
+   "usps": [
+    "Lightweight",
+    "BPA free",
+    "Recycled plastic",
+    "Own colour or logo"
+   ],
+   "usps_not": [],
+   "country": "United States",
+   "competes_with": [
+    1,
+    2
+   ]
   },
   {
    "id": 6,
@@ -201,8 +306,22 @@
    "data_origin": "EggCartons.com",
    "raw_text": null,
    "created_by": null,
-   "created_at": "2026-12-16T14:06:59.016249+00:00",
-   "updated_at": "2026-12-16T14:06:59.016249+00:00"
+   "created_at": "2026-12-28T12:16:39.278206+00:00",
+   "updated_at": "2026-12-28T12:16:39.338024+00:00",
+   "group_id": 1,
+   "description": "Washable tray of recycled PP.",
+   "applications": [],
+   "keywords": [],
+   "usps": [
+    "Easy to wash",
+    "Recycled plastic"
+   ],
+   "usps_not": [],
+   "country": "United States",
+   "competes_with": [
+    1,
+    2
+   ]
   },
   {
    "id": 7,
@@ -233,13 +352,493 @@
    "data_origin": "EggCartons.com",
    "raw_text": null,
    "created_by": null,
-   "created_at": "2026-12-16T14:06:59.016249+00:00",
-   "updated_at": "2026-12-16T14:06:59.016249+00:00"
+   "created_at": "2026-12-28T12:16:39.278206+00:00",
+   "updated_at": "2026-12-28T12:16:39.338024+00:00",
+   "group_id": 1,
+   "description": "Stackable tray of recycled PP, sold in packs with several colours.",
+   "applications": [],
+   "keywords": [],
+   "usps": [
+    "Stackable",
+    "Recycled plastic"
+   ],
+   "usps_not": [],
+   "country": "United States",
+   "competes_with": [
+    1,
+    2
+   ]
+  },
+  {
+   "id": 8,
+   "slug": "piedmont-coop",
+   "brand": "Giordano Global",
+   "name": "Piedmont Coop",
+   "is_own": true,
+   "image_path": "img/products/piedmont-coop.webp",
+   "logo_path": "img/brands/giordano.png",
+   "source_url": "https://giordanoglobal.com/products/transport/piedmont-coop/",
+   "egg_size": null,
+   "eggs_per_tray": null,
+   "material": "Virgin plastic",
+   "tray_weight_g": null,
+   "footprint_mm": null,
+   "customisation": null,
+   "key_benefit": null,
+   "handling": "Easy to assemble and wash",
+   "intended_use": "Broilers, breeders and layers",
+   "extras": {
+    "Doors": "1, 2 or open version",
+    "Warranty": "1 year",
+    "Crate size": "970 × 580 × 270 mm",
+    "Crate weight": "7.82 kg",
+    "Product code": "0101001.50",
+    "UV protection": "UV stabilised",
+    "Birds per crate": "18 to 20 chickens"
+   },
+   "field_notes": {},
+   "data_origin": "Giordano Global",
+   "raw_text": null,
+   "created_by": null,
+   "created_at": "2026-12-28T12:16:39.337514+00:00",
+   "updated_at": "2026-12-28T12:16:39.337514+00:00",
+   "group_id": 2,
+   "description": "Reusable transport crate for live chickens, made of UV stabilised virgin plastic. Smooth, rounded edges and good ventilation help protect the birds.",
+   "applications": [
+    "Transport of live broilers, breeders and layers",
+    "Handling birds at the farm"
+   ],
+   "keywords": [
+    "poultry transport crate",
+    "live chicken crate plastic",
+    "poultry coop"
+   ],
+   "usps": [
+    "Virgin plastic",
+    "UV protection",
+    "Good air flow",
+    "Rounded edges",
+    "Easy to assemble",
+    "Easy to wash",
+    "Warranty",
+    "Reusable"
+   ],
+   "usps_not": [],
+   "country": null,
+   "competes_with": []
+  },
+  {
+   "id": 9,
+   "slug": "arion-coco-72",
+   "brand": "Arion Fasoli",
+   "name": "Coco 72",
+   "is_own": false,
+   "image_path": null,
+   "logo_path": null,
+   "source_url": "https://www.agriexpo.online/prod/arion-fasoli-srl/product-181189-65237.html",
+   "egg_size": null,
+   "eggs_per_tray": 30,
+   "material": null,
+   "tray_weight_g": null,
+   "footprint_mm": "300 × 300",
+   "customisation": "Yellow, red or white",
+   "key_benefit": null,
+   "handling": null,
+   "intended_use": "Chicken eggs",
+   "extras": {},
+   "field_notes": {},
+   "data_origin": "agriexpo.online",
+   "raw_text": null,
+   "created_by": null,
+   "created_at": "2026-12-28T12:16:39.338803+00:00",
+   "updated_at": "2026-12-28T12:16:39.338803+00:00",
+   "group_id": 1,
+   "description": "Plastic egg tray in three colours.",
+   "applications": [],
+   "keywords": [],
+   "usps": [],
+   "usps_not": [],
+   "country": "Italy",
+   "competes_with": [
+    1,
+    2
+   ]
+  },
+  {
+   "id": 10,
+   "slug": "agritech-eggotray",
+   "brand": "Agritech",
+   "name": "Eggotray",
+   "is_own": false,
+   "image_path": null,
+   "logo_path": null,
+   "source_url": "https://pdf.directindustry.com/pdf/agritech-srl/eggobox/89259-940502.html",
+   "egg_size": null,
+   "eggs_per_tray": 30,
+   "material": null,
+   "tray_weight_g": null,
+   "footprint_mm": "300 × 300",
+   "customisation": null,
+   "key_benefit": null,
+   "handling": null,
+   "intended_use": null,
+   "extras": {},
+   "field_notes": {},
+   "data_origin": "directindustry.com",
+   "raw_text": null,
+   "created_by": null,
+   "created_at": "2026-12-28T12:16:39.338803+00:00",
+   "updated_at": "2026-12-28T12:16:39.338803+00:00",
+   "group_id": 1,
+   "description": "Plastic egg tray for 30 eggs, listed in the Eggobox catalogue.",
+   "applications": [],
+   "keywords": [],
+   "usps": [],
+   "usps_not": [],
+   "country": "Italy",
+   "competes_with": [
+    1,
+    2
+   ]
+  },
+  {
+   "id": 11,
+   "slug": "aytav-30",
+   "brand": "AYTAV",
+   "name": "30 egg tray",
+   "is_own": false,
+   "image_path": null,
+   "logo_path": null,
+   "source_url": "https://pt.accio.com/plp/caixa-ovos-60x30x30",
+   "egg_size": null,
+   "eggs_per_tray": 30,
+   "material": "PP",
+   "tray_weight_g": 145.0,
+   "footprint_mm": "300 × 300",
+   "customisation": "Customisable",
+   "key_benefit": null,
+   "handling": null,
+   "intended_use": "Transport of eggs",
+   "extras": {
+    "Tray height": "45 mm"
+   },
+   "field_notes": {},
+   "data_origin": "accio.com (Alibaba listing)",
+   "raw_text": null,
+   "created_by": null,
+   "created_at": "2026-12-28T12:16:39.338803+00:00",
+   "updated_at": "2026-12-28T12:16:39.338803+00:00",
+   "group_id": 1,
+   "description": "PP transport tray of 145 g that can be customised.",
+   "applications": [],
+   "keywords": [],
+   "usps": [
+    "Own colour or logo"
+   ],
+   "usps_not": [],
+   "country": "Turkey",
+   "competes_with": [
+    1,
+    2
+   ]
+  },
+  {
+   "id": 12,
+   "slug": "hatching-time-20",
+   "brand": "Hatching Time",
+   "name": "20 egg tray",
+   "is_own": false,
+   "image_path": null,
+   "logo_path": null,
+   "source_url": "https://hatchingtime.com/products/plastic-egg-tray-turkey-duck",
+   "egg_size": null,
+   "eggs_per_tray": 20,
+   "material": "ABS",
+   "tray_weight_g": 136.0,
+   "footprint_mm": "304.8 × 304.8",
+   "customisation": null,
+   "key_benefit": null,
+   "handling": null,
+   "intended_use": "Turkey and duck eggs",
+   "extras": {
+    "Warranty": "1 year"
+   },
+   "field_notes": {},
+   "data_origin": "hatchingtime.com",
+   "raw_text": null,
+   "created_by": null,
+   "created_at": "2026-12-28T12:16:39.338803+00:00",
+   "updated_at": "2026-12-28T12:16:39.338803+00:00",
+   "group_id": 1,
+   "description": "Tray for 20 turkey or duck eggs.",
+   "applications": [],
+   "keywords": [],
+   "usps": [
+    "Warranty"
+   ],
+   "usps_not": [],
+   "country": "United States",
+   "competes_with": [
+    3
+   ]
+  },
+  {
+   "id": 13,
+   "slug": "senthil-30",
+   "brand": "Senthil Plastics",
+   "name": "Plastic egg tray 30 eggs",
+   "is_own": false,
+   "image_path": null,
+   "logo_path": null,
+   "source_url": "https://m.indiamart.com/senthilplastics/pvc-egg-boxes.html",
+   "egg_size": null,
+   "eggs_per_tray": 30,
+   "material": null,
+   "tray_weight_g": null,
+   "footprint_mm": null,
+   "customisation": null,
+   "key_benefit": null,
+   "handling": null,
+   "intended_use": "Chicken eggs",
+   "extras": {},
+   "field_notes": {},
+   "data_origin": "indiamart.com",
+   "raw_text": null,
+   "created_by": null,
+   "created_at": "2026-12-28T12:16:39.338803+00:00",
+   "updated_at": "2026-12-28T12:16:39.338803+00:00",
+   "group_id": 1,
+   "description": "Manufacturer in Tamil Nadu that sells several 30 egg trays.",
+   "applications": [],
+   "keywords": [],
+   "usps": [],
+   "usps_not": [],
+   "country": "India",
+   "competes_with": [
+    1,
+    2
+   ]
+  },
+  {
+   "id": 14,
+   "slug": "vinayak-30",
+   "brand": "Vinayak Poultry",
+   "name": "Egg tray",
+   "is_own": false,
+   "image_path": null,
+   "logo_path": null,
+   "source_url": "https://www.tradeindia.com/products/egg-tray-c2709372.html",
+   "egg_size": null,
+   "eggs_per_tray": 30,
+   "material": null,
+   "tray_weight_g": null,
+   "footprint_mm": "300 × 300",
+   "customisation": null,
+   "key_benefit": null,
+   "handling": "Stackable",
+   "intended_use": null,
+   "extras": {},
+   "field_notes": {},
+   "data_origin": "tradeindia.com",
+   "raw_text": null,
+   "created_by": null,
+   "created_at": "2026-12-28T12:16:39.338803+00:00",
+   "updated_at": "2026-12-28T12:16:39.338803+00:00",
+   "group_id": 1,
+   "description": "Exporter and manufacturer in Haryana with a stackable, recyclable tray.",
+   "applications": [],
+   "keywords": [],
+   "usps": [
+    "Stackable",
+    "Reusable",
+    "Recyclable",
+    "Less egg breakage"
+   ],
+   "usps_not": [],
+   "country": "India",
+   "competes_with": [
+    1,
+    2
+   ]
+  },
+  {
+   "id": 15,
+   "slug": "medion-etpb",
+   "brand": "Medion",
+   "name": "Plastic Egg Tray Big (ETPB)",
+   "is_own": false,
+   "image_path": null,
+   "logo_path": null,
+   "source_url": "https://www.medion.co.id/?p=9286",
+   "egg_size": null,
+   "eggs_per_tray": 30,
+   "material": null,
+   "tray_weight_g": null,
+   "footprint_mm": "318 × 318",
+   "customisation": "Colour on request",
+   "key_benefit": null,
+   "handling": "Easy to clean",
+   "intended_use": "Large chicken eggs",
+   "extras": {
+    "Tray height": "64 mm"
+   },
+   "field_notes": {},
+   "data_origin": "medion.co.id",
+   "raw_text": null,
+   "created_by": null,
+   "created_at": "2026-12-28T12:16:39.338803+00:00",
+   "updated_at": "2026-12-28T12:16:39.338803+00:00",
+   "group_id": 1,
+   "description": "Tray for large eggs with good air flow, easy to clean.",
+   "applications": [],
+   "keywords": [],
+   "usps": [
+    "Good air flow",
+    "Easy to wash",
+    "Less egg breakage",
+    "Own colour or logo"
+   ],
+   "usps_not": [],
+   "country": "Indonesia",
+   "competes_with": [
+    1,
+    2
+   ]
+  },
+  {
+   "id": 16,
+   "slug": "puhui-30",
+   "brand": "Puhui Viet Nam",
+   "name": "30 egg tray",
+   "is_own": false,
+   "image_path": null,
+   "logo_path": null,
+   "source_url": "https://pt.accio.com/plp/bandeja-de-ovos-com-30-unidades",
+   "egg_size": null,
+   "eggs_per_tray": 30,
+   "material": null,
+   "tray_weight_g": null,
+   "footprint_mm": null,
+   "customisation": null,
+   "key_benefit": null,
+   "handling": null,
+   "intended_use": "Chicken farms",
+   "extras": {},
+   "field_notes": {},
+   "data_origin": "accio.com (Alibaba listing)",
+   "raw_text": null,
+   "created_by": null,
+   "created_at": "2026-12-28T12:16:39.338803+00:00",
+   "updated_at": "2026-12-28T12:16:39.338803+00:00",
+   "group_id": 1,
+   "description": "Reusable and recyclable plastic tray for chicken farms.",
+   "applications": [],
+   "keywords": [],
+   "usps": [
+    "Reusable",
+    "Recyclable"
+   ],
+   "usps_not": [],
+   "country": "Vietnam",
+   "competes_with": [
+    1,
+    2
+   ]
+  },
+  {
+   "id": 17,
+   "slug": "ve-ec2992995",
+   "brand": "VE Plastics",
+   "name": "EC2992995",
+   "is_own": false,
+   "image_path": null,
+   "logo_path": null,
+   "source_url": "https://www.directindustry.com/prod/ve-plastics/product-4620686-2863661.html",
+   "egg_size": null,
+   "eggs_per_tray": 30,
+   "material": "HDPE",
+   "tray_weight_g": 150.0,
+   "footprint_mm": "299 × 299",
+   "customisation": "Colour, logo, barcode or RFID",
+   "key_benefit": null,
+   "handling": "Stackable, made for washing",
+   "intended_use": "Farms and packing stations",
+   "extras": {
+    "Tray height": "50 mm",
+    "UV protection": "Optional"
+   },
+   "field_notes": {},
+   "data_origin": "directindustry.com",
+   "raw_text": null,
+   "created_by": null,
+   "created_at": "2026-12-28T12:16:39.338803+00:00",
+   "updated_at": "2026-12-28T12:16:39.338803+00:00",
+   "group_id": 1,
+   "description": "HDPE tray in the same size as ours, with an open structure for fast washing and drying.",
+   "applications": [],
+   "keywords": [],
+   "usps": [
+    "Stackable",
+    "Easy to wash",
+    "Good air flow",
+    "Fits standard egg crates",
+    "Barcode, QR or RFID",
+    "UV protection",
+    "Own colour or logo",
+    "Reusable",
+    "Less egg breakage"
+   ],
+   "usps_not": [],
+   "country": null,
+   "competes_with": [
+    1,
+    2
+   ]
+  },
+  {
+   "id": 18,
+   "slug": "adilaid-30",
+   "brand": "ADILAID",
+   "name": "Poultry Egg Tray",
+   "is_own": false,
+   "image_path": null,
+   "logo_path": null,
+   "source_url": "https://www.adilaid.com/product/poultry-egg-tray-virgin",
+   "egg_size": null,
+   "eggs_per_tray": 30,
+   "material": "Virgin plastic",
+   "tray_weight_g": null,
+   "footprint_mm": null,
+   "customisation": null,
+   "key_benefit": null,
+   "handling": null,
+   "intended_use": "Poultry farms",
+   "extras": {},
+   "field_notes": {},
+   "data_origin": "adilaid.com",
+   "raw_text": null,
+   "created_by": null,
+   "created_at": "2026-12-28T12:16:39.338803+00:00",
+   "updated_at": "2026-12-28T12:16:39.338803+00:00",
+   "group_id": 1,
+   "description": "Tray of virgin plastic that resists impact.",
+   "applications": [],
+   "keywords": [],
+   "usps": [
+    "Virgin plastic",
+    "Less egg breakage"
+   ],
+   "usps_not": [],
+   "country": null,
+   "competes_with": [
+    1,
+    2
+   ]
   }
  ],
  "comparisons": [
   {
-   "id": "ab24de7d-7e52-47f8-b06e-47772df924a3",
+   "id": "0d1b3acd-42b6-4d91-a44a-f59e4a75998b",
    "name": "Standard trays",
    "product_ids": [
     1,
@@ -256,11 +855,11 @@
    "egg_qty": null,
    "position": 0,
    "created_by": null,
-   "created_at": "2026-12-16T14:06:59.019577+00:00",
-   "updated_at": "2026-12-16T14:06:59.019577+00:00"
+   "created_at": "2026-12-28T12:16:39.280419+00:00",
+   "updated_at": "2026-12-28T12:16:39.280419+00:00"
   },
   {
-   "id": "286e151e-4e2d-41e2-9685-ea3e59c11f00",
+   "id": "6057f831-516e-4e7e-ba8e-70a40b50acd7",
    "name": "Recycled materials",
    "product_ids": [
     1,
@@ -277,11 +876,11 @@
    "egg_qty": null,
    "position": 1,
    "created_by": null,
-   "created_at": "2026-12-16T14:06:59.019577+00:00",
-   "updated_at": "2026-12-16T14:06:59.019577+00:00"
+   "created_at": "2026-12-28T12:16:39.280419+00:00",
+   "updated_at": "2026-12-28T12:16:39.280419+00:00"
   },
   {
-   "id": "03c55155-a65c-441b-8431-eb6ee6498124",
+   "id": "b0d70bdd-355d-4d52-a6a4-9251849c86d4",
    "name": "Large egg formats",
    "product_ids": [
     3,
@@ -298,32 +897,21 @@
    "egg_qty": null,
    "position": 2,
    "created_by": null,
-   "created_at": "2026-12-16T14:06:59.019577+00:00",
-   "updated_at": "2026-12-16T14:06:59.019577+00:00"
+   "created_at": "2026-12-28T12:16:39.280419+00:00",
+   "updated_at": "2026-12-28T12:16:39.280419+00:00"
   }
  ],
  "questions": [
   {
-   "id": 4,
-   "product_id": 2,
-   "question": "Is the Jumbo 2.0 suitable for eggs above 90 g?",
+   "id": 1,
+   "product_id": 1,
+   "question": "Can I use the Standard Tray for 62 g eggs?",
    "draft": null,
    "done": false,
    "is_sample": true,
    "created_by": null,
-   "created_at": "2026-12-16T14:06:59.022109+00:00",
-   "updated_at": "2026-12-16T14:06:59.022109+00:00"
-  },
-  {
-   "id": 3,
-   "product_id": 3,
-   "question": "Which tray fits duck eggs?",
-   "draft": null,
-   "done": false,
-   "is_sample": true,
-   "created_by": null,
-   "created_at": "2026-12-16T14:06:59.022109+00:00",
-   "updated_at": "2026-12-16T14:06:59.022109+00:00"
+   "created_at": "2026-12-28T12:16:39.281414+00:00",
+   "updated_at": "2026-12-28T12:16:39.281414+00:00"
   },
   {
    "id": 2,
@@ -333,19 +921,30 @@
    "done": false,
    "is_sample": true,
    "created_by": null,
-   "created_at": "2026-12-16T14:06:59.022109+00:00",
-   "updated_at": "2026-12-16T14:06:59.022109+00:00"
+   "created_at": "2026-12-28T12:16:39.281414+00:00",
+   "updated_at": "2026-12-28T12:16:39.281414+00:00"
   },
   {
-   "id": 1,
-   "product_id": 1,
-   "question": "Can I use the Standard Tray for 62 g eggs?",
+   "id": 3,
+   "product_id": 3,
+   "question": "Which tray fits duck eggs?",
    "draft": null,
    "done": false,
    "is_sample": true,
    "created_by": null,
-   "created_at": "2026-12-16T14:06:59.022109+00:00",
-   "updated_at": "2026-12-16T14:06:59.022109+00:00"
+   "created_at": "2026-12-28T12:16:39.281414+00:00",
+   "updated_at": "2026-12-28T12:16:39.281414+00:00"
+  },
+  {
+   "id": 4,
+   "product_id": 2,
+   "question": "Is the Jumbo 2.0 suitable for eggs above 90 g?",
+   "draft": null,
+   "done": false,
+   "is_sample": true,
+   "created_by": null,
+   "created_at": "2026-12-28T12:16:39.281414+00:00",
+   "updated_at": "2026-12-28T12:16:39.281414+00:00"
   }
  ],
  "api_credentials": [
@@ -355,6 +954,13 @@
    "model": null,
    "key_hint": "…demo",
    "is_preferred": false
+  },
+  {
+   "provider": "openrouter",
+   "display_name": "OpenRouter",
+   "model": "openrouter/free",
+   "key_hint": "…demo",
+   "is_preferred": true
   }
  ],
  "profiles": [
@@ -382,5 +988,405 @@
    "disabled": false,
    "created_at": "2026-12-16T12:00:00Z"
   }
- ]
+ ],
+ "product_groups": [
+  {
+   "id": 1,
+   "name": "Egg trays",
+   "attributes": [
+    {
+     "attr": "Egg size",
+     "name": "Largest egg that fits",
+     "unit": "",
+     "better": "higher"
+    },
+    {
+     "attr": "Tray weight",
+     "name": "Weight of an empty tray",
+     "unit": "g",
+     "better": "lower"
+    },
+    {
+     "attr": "Eggs per tray",
+     "name": "Eggs per tray",
+     "unit": "",
+     "better": "info"
+    },
+    {
+     "attr": "Footprint",
+     "name": "Tray size",
+     "unit": "mm",
+     "better": "info"
+    },
+    {
+     "attr": "Material",
+     "name": "Material",
+     "unit": "",
+     "better": "info"
+    },
+    {
+     "attr": "Customisation",
+     "name": "Your colour and logo",
+     "unit": "",
+     "better": "feature"
+    },
+    {
+     "attr": "UV protection",
+     "name": "Protected against sunlight (UV)",
+     "unit": "",
+     "better": "feature"
+    },
+    {
+     "attr": "Warranty",
+     "name": "Warranty",
+     "unit": "",
+     "better": "feature"
+    },
+    {
+     "attr": "Handling",
+     "name": "Stacking and washing",
+     "unit": "",
+     "better": "info"
+    },
+    {
+     "attr": "Intended use",
+     "name": "Made for",
+     "unit": "",
+     "better": "info"
+    }
+   ],
+   "claims": [
+    "Virgin plastic",
+    "Reinforced edges",
+    "Stackable",
+    "UV protection",
+    "Own colour or logo",
+    "Hygiene treatment",
+    "Warranty",
+    "Reusable",
+    "Less egg breakage",
+    "Easy to wash",
+    "Good air flow",
+    "Fits standard egg crates",
+    "Barcode, QR or RFID",
+    "Recycled plastic",
+    "Recyclable",
+    "Lightweight",
+    "BPA free"
+   ],
+   "created_by": null,
+   "created_at": "2026-12-28T12:16:39.331545+00:00",
+   "updated_at": "2026-12-28T12:16:39.331545+00:00"
+  },
+  {
+   "id": 2,
+   "name": "Poultry crates",
+   "attributes": [
+    {
+     "attr": "Birds per crate",
+     "name": "Birds per crate",
+     "unit": "",
+     "better": "info"
+    },
+    {
+     "attr": "Crate weight",
+     "name": "Weight of an empty crate",
+     "unit": "kg",
+     "better": "lower"
+    },
+    {
+     "attr": "Crate size",
+     "name": "Crate size",
+     "unit": "",
+     "better": "info"
+    },
+    {
+     "attr": "Material",
+     "name": "Material",
+     "unit": "",
+     "better": "info"
+    },
+    {
+     "attr": "UV protection",
+     "name": "Protected against sunlight (UV)",
+     "unit": "",
+     "better": "feature"
+    },
+    {
+     "attr": "Doors",
+     "name": "Doors",
+     "unit": "",
+     "better": "info"
+    },
+    {
+     "attr": "Warranty",
+     "name": "Warranty",
+     "unit": "",
+     "better": "feature"
+    },
+    {
+     "attr": "Handling",
+     "name": "Assembly and washing",
+     "unit": "",
+     "better": "info"
+    },
+    {
+     "attr": "Intended use",
+     "name": "Made for",
+     "unit": "",
+     "better": "info"
+    }
+   ],
+   "claims": [
+    "Virgin plastic",
+    "UV protection",
+    "Good air flow",
+    "Rounded edges",
+    "Easy to assemble",
+    "Easy to wash",
+    "Warranty",
+    "Reusable",
+    "Stackable",
+    "Own colour or logo",
+    "Lightweight",
+    "Recyclable"
+   ],
+   "created_by": null,
+   "created_at": "2026-12-28T12:16:39.331545+00:00",
+   "updated_at": "2026-12-28T12:16:39.331545+00:00"
+  }
+ ],
+ "market_searches": [
+  {
+   "product_id": 1,
+   "country": "Brazil",
+   "words": [
+    "bandeja plástica para ovos 30"
+   ],
+   "found": 0,
+   "left_out": [
+    {
+     "url": "https://www.feedstrategy.com/home/article/15536259/gi-ovo-bv-has-founded-gi-ovo-do-brasil-ltda",
+     "name": "GI OVO do Brasil",
+     "reason": "Part of the Giordano group."
+    }
+   ],
+   "searched_at": "2026-12-28T11:00:00+00:00"
+  },
+  {
+   "product_id": 1,
+   "country": "India",
+   "words": [
+    "reusable plastic egg tray manufacturer India"
+   ],
+   "found": 2,
+   "left_out": [],
+   "searched_at": "2026-12-28T11:00:00+00:00"
+  },
+  {
+   "product_id": 1,
+   "country": "Italy",
+   "words": [
+    "vassoio plastica 30 uova riutilizzabile"
+   ],
+   "found": 2,
+   "left_out": [],
+   "searched_at": "2026-12-28T11:00:00+00:00"
+  },
+  {
+   "product_id": 1,
+   "country": "Poland",
+   "words": [
+    "wytłaczanka plastikowa na jajka 30"
+   ],
+   "found": 0,
+   "left_out": [
+    {
+     "url": "https://www.kaufland.pl/product/358149571/",
+     "name": "Egg boxes on Kaufland.pl",
+     "reason": "Boxes for the fridge at home."
+    }
+   ],
+   "searched_at": "2026-12-28T11:00:00+00:00"
+  },
+  {
+   "product_id": 1,
+   "country": "South Africa",
+   "words": [
+    "plastic egg tray manufacturer South Africa"
+   ],
+   "found": 0,
+   "left_out": [
+    {
+     "url": "https://vaalpac.co.za/products/egg-tray-30s-130s",
+     "name": "Vaalpac, egg trays",
+     "reason": "Trays of paper pulp, not reusable plastic."
+    }
+   ],
+   "searched_at": "2026-12-28T11:00:00+00:00"
+  },
+  {
+   "product_id": 1,
+   "country": "Spain",
+   "words": [
+    "bandeja plástica huevos 30"
+   ],
+   "found": 0,
+   "left_out": [
+    {
+     "url": "https://araven.com/en/?p=164647",
+     "name": "Araven, egg storage tray",
+     "reason": "Made for restaurant kitchens, not for farms."
+    }
+   ],
+   "searched_at": "2026-12-28T11:00:00+00:00"
+  },
+  {
+   "product_id": 1,
+   "country": "Turkey",
+   "words": [
+    "plastik viyol yumurta"
+   ],
+   "found": 1,
+   "left_out": [],
+   "searched_at": "2026-12-28T11:00:00+00:00"
+  },
+  {
+   "product_id": 1,
+   "country": "Worldwide",
+   "words": [
+    "plastic egg tray 30 manufacturer"
+   ],
+   "found": 4,
+   "left_out": [
+    {
+     "url": "https://wattagnet.com/articles/34781-giordano-acquires-twinpack-special-products",
+     "name": "GI-OVO, Jumbo 2.0 Tray",
+     "reason": "Part of the Giordano group. Same size and weight as our own tray."
+    },
+    {
+     "url": "https://hartmann-packaging.com/world/hartmann-technology/mould-programme/egg-trays",
+     "name": "Hartmann, 30 egg trays",
+     "reason": "Paper pulp for single use. A different kind of product."
+    }
+   ],
+   "searched_at": "2026-12-28T11:00:00+00:00"
+  },
+  {
+   "product_id": 2,
+   "country": "Brazil",
+   "words": [
+    "bandeja plástica para ovos 30"
+   ],
+   "found": 0,
+   "left_out": [
+    {
+     "url": "https://www.feedstrategy.com/home/article/15536259/gi-ovo-bv-has-founded-gi-ovo-do-brasil-ltda",
+     "name": "GI OVO do Brasil",
+     "reason": "Part of the Giordano group."
+    }
+   ],
+   "searched_at": "2026-12-28T11:00:00+00:00"
+  },
+  {
+   "product_id": 2,
+   "country": "India",
+   "words": [
+    "reusable plastic egg tray manufacturer India"
+   ],
+   "found": 2,
+   "left_out": [],
+   "searched_at": "2026-12-28T11:00:00+00:00"
+  },
+  {
+   "product_id": 2,
+   "country": "Italy",
+   "words": [
+    "vassoio plastica 30 uova riutilizzabile"
+   ],
+   "found": 2,
+   "left_out": [],
+   "searched_at": "2026-12-28T11:00:00+00:00"
+  },
+  {
+   "product_id": 2,
+   "country": "Poland",
+   "words": [
+    "wytłaczanka plastikowa na jajka 30"
+   ],
+   "found": 0,
+   "left_out": [
+    {
+     "url": "https://www.kaufland.pl/product/358149571/",
+     "name": "Egg boxes on Kaufland.pl",
+     "reason": "Boxes for the fridge at home."
+    }
+   ],
+   "searched_at": "2026-12-28T11:00:00+00:00"
+  },
+  {
+   "product_id": 2,
+   "country": "South Africa",
+   "words": [
+    "plastic egg tray manufacturer South Africa"
+   ],
+   "found": 0,
+   "left_out": [
+    {
+     "url": "https://vaalpac.co.za/products/egg-tray-30s-130s",
+     "name": "Vaalpac, egg trays",
+     "reason": "Trays of paper pulp, not reusable plastic."
+    }
+   ],
+   "searched_at": "2026-12-28T11:00:00+00:00"
+  },
+  {
+   "product_id": 2,
+   "country": "Spain",
+   "words": [
+    "bandeja plástica huevos 30"
+   ],
+   "found": 0,
+   "left_out": [
+    {
+     "url": "https://araven.com/en/?p=164647",
+     "name": "Araven, egg storage tray",
+     "reason": "Made for restaurant kitchens, not for farms."
+    }
+   ],
+   "searched_at": "2026-12-28T11:00:00+00:00"
+  },
+  {
+   "product_id": 2,
+   "country": "Turkey",
+   "words": [
+    "plastik viyol yumurta"
+   ],
+   "found": 1,
+   "left_out": [],
+   "searched_at": "2026-12-28T11:00:00+00:00"
+  },
+  {
+   "product_id": 2,
+   "country": "Worldwide",
+   "words": [
+    "plastic egg tray 30 manufacturer"
+   ],
+   "found": 4,
+   "left_out": [
+    {
+     "url": "https://wattagnet.com/articles/34781-giordano-acquires-twinpack-special-products",
+     "name": "GI-OVO, Jumbo 2.0 Tray",
+     "reason": "Part of the Giordano group. Same size and weight as our own tray."
+    },
+    {
+     "url": "https://hartmann-packaging.com/world/hartmann-technology/mould-programme/egg-trays",
+     "name": "Hartmann, 30 egg trays",
+     "reason": "Paper pulp for single use. A different kind of product."
+    }
+   ],
+   "searched_at": "2026-12-28T11:00:00+00:00"
+  }
+ ],
+ "shares": []
 }

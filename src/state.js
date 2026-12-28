@@ -1,37 +1,38 @@
-// Single place for what is on screen. Data comes from Supabase (see data/api.js).
+// What is loaded and who is signed in. Data comes from Supabase (see data/api.js).
 export const state = {
   session: null,
   profile: null,
   role: null, // 'viewer' | 'editor' | 'admin'
   products: [],
+  groups: [],
+  searches: [],
   comparisons: [],
   questions: [],
+  shares: [],
   credentials: [],
-  current: 0,
-  d: null, // the open comparison
-  ids: [], // product ids in the open comparison, first one is Giordano's own tray
+  logged: false,
+  dirty: false, // something typed that is not saved yet
+
+  // The comparison that is "open" for the table and CSV code in domain/.
+  d: null,
+  ids: [],
   pins: [],
   diff: false,
   imperial: false,
-  page: 0,
-  tab: 0,
-  query: '',
-  dense: false,
-  undo: [],
-  lookupKey: '',
-  rawCache: new Map(), // page text read in this session, by product id
-  logged: false,
+  rawCache: new Map(),
 };
 
 const rank = { viewer: 1, editor: 2, admin: 3 };
 export const canEdit = () => rank[state.role] >= rank.editor;
 export const isAdmin = () => state.role === 'admin';
+/** Giordano's own products are managed by admins, everything else by editors. */
+export const canEditProduct = (p) => isAdmin() || (canEdit() && !p.own);
 
-export const byId = (id) => state.products.find((p) => p.id === id);
+export const byId = (id) => state.products.find((p) => p.id === Number(id));
 export const products = () => state.ids.map(byId).filter(Boolean);
 export const ownProducts = () => state.products.filter((p) => p.own);
 export const rawText = (p) => state.rawCache.get(p.id) ?? p.raw ?? '';
 
 const AI = ['anthropic', 'openai', 'openrouter'];
-export const tavilyReady = () => state.credentials.some((c) => c.provider === 'tavily');
+export const webReady = () => state.credentials.some((c) => c.provider === 'tavily');
 export const aiReady = () => state.credentials.some((c) => c.is_preferred && AI.includes(c.provider));

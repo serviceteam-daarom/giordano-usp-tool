@@ -1,20 +1,28 @@
-import { esc } from '../lib/dom.js';
-import { assetUrl, link } from '../lib/format.js';
-import { canEdit } from '../state.js';
+import { esc, act } from '../lib/dom.js';
+import { assetUrl, safeUrl } from '../lib/format.js';
+import { canEdit, isAdmin } from '../state.js';
 import { notice } from '../ui/modal.js';
+import { icon } from '../lib/icons.js';
+import { normalize } from '../domain/normalize.js';
+import { fieldByLabel } from '../domain/attributes.js';
+import { joinLower, known, groupOf } from '../domain/compare.js';
 
-export const brandMark = () =>
-  `<div class="brand"><img alt="Giordano" src="${esc(assetUrl('img/brands/giordano.png'))}"><span>Tray Studio</span></div>`;
-
-export const pic = (p, cl = '') =>
+export const pic = (p) =>
   p?.image
-    ? `<img class="${cl}" alt="" src="${esc(assetUrl(p.image))}">`
-    : `<span class="swatch">${esc((p?.brand ?? '?').slice(0, 2))}</span>`;
+    ? `<img alt="${esc(`${p.own ? '' : p.brand + ' '}${p.name}`)}" loading="lazy" referrerpolicy="no-referrer" src="${esc(assetUrl(p.image))}">`
+    : `<span class="noimg" aria-hidden="true">${esc((p?.brand ?? '?').slice(0, 2))}</span>`;
 
-export const mark = (p) =>
-  `<div class="logos">${p.logo ? `<img alt="" src="${esc(assetUrl(p.logo))}">` : ''}${esc(p.brand)}</div>`;
+/** The website a value comes from, as a link. */
+export function sourceLink(p) {
+  const url = safeUrl(p.url);
+  if (!url) return esc(p.origin || 'your team');
+  const host = new URL(url).hostname.replace(/^www\./, '');
+  return `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer" style="text-decoration:underline">${esc(p.origin && p.origin !== 'Giordano Global' && !p.origin.includes('supplied') ? p.origin : host)}</a>`;
+}
 
-export const source = (p) => link(p.url, p.name);
+export const claimText = (p) => (p.usps.length ? joinLower(p.usps) : 'No USPs found on their page');
+export const knownText = (p) => `${known(p)} of ${groupOf(p).attributes.length} details known`;
+export const back = (href, text) => `<a class="txt" href="${href}">${icon('left')} ${esc(text)}</a>`;
 
 /** Guard for actions that change shared data. */
 export function requireEdit() {
@@ -27,5 +35,58 @@ export function errorText(error, fallback = 'Something went wrong. Try again.') 
   const msg = String(error?.message ?? '');
   if (/row-level security|permission denied|42501/i.test(msg)) return 'You do not have permission for this action.';
   if (/Failed to fetch|NetworkError|network/i.test(msg)) return 'No connection. Check your internet and try again.';
-  return fallback;
+  if (/violates check constraint/i.test(msg)) return 'One of the fields is too long or not valid.';
+  if (/foreign key/i.test(msg)) return 'This is still in use somewhere else.';
+  return error?.shown ? msg : fallback;
 }
+/** An error whose text may be shown as it is. */
+export const problem = (text) => Object.assign(new Error(text), { shown: true });
+
+// ---------------------------------------------------------------------------
+// Product form, shared by our products, competitors and new products
+// ---------------------------------------------------------------------------
+
+const inputValue = (p, a) => (fieldByLabel(a.attr) ? p.fields[a.attr] : p.extras[a.attr]) ?? '';
+
+export const specFields = (p, group, edit) =>
+  group.attributes
+    .map(
+      (a, i) =>
+        `<div class="spec"><label for="spec${i}" style="font-weight:500">${esc(a.name)}${a.unit ? ` <span class="muted small">in ${esc(a.unit)}</span>` : ''}</label><input class="in" id="spec${i}" data-spec="${esc(a.attr)}" maxlength="110" value="${esc(inputValue(p, a))}" placeholder="Not known" ${edit ? '' : 'readonly'}></div>`,
+    )
+    .join('');
+
+/** Reads the specification inputs. Returns { fields, extras }; empty means not known. */
+export function readSpecs(root, extrasBefore = {}) {
+  const fields = {};
+  const extras = { ...extrasBefore };
+  for (const el of root.querySelectorAll('[data-spec]')) {
+    const attr = el.dataset.spec;
+    const typed = el.value.trim();
+    const f = fieldByLabel(attr);
+    if (!f) {
+      if (typed) extras[attr] = typed;
+      else delete extras[attr];
+      continue;
+    }
+    if (!typed) fields[attr] = null;
+    else if (f.number || f.unit) {
+      const v = normalize(attr, typed);
+      if (!v) {
+        el.focus();
+        throw problem(`"${typed}" is not a valid ${attr.toLowerCase()}. Example: ${{ 'Tray weight': '145', 'Eggs per tray': '30', Footprint: '299 × 299' }[attr]}`);
+      }
+      fields[attr] = f.number ? Number(v) : v;
+    } else fields[attr] = typed;
+  }
+  return { fields, extras };
+}
+
+export const claimChecks = (p, group) => {
+  const all = [...new Set([...group.claims, ...p.usps])];
+  return `<div class="claims">${all.map((k) => `<label class="chk"><input type="checkbox" data-claim value="${esc(k)}" ${p.usps.includes(k) ? 'checked' : ''}>${esc(k)}</label>`).join('')}</div><div class="ask" style="margin-top:14px;max-width:460px"><input class="in" id="newclaim" maxlength="60" aria-label="Another USP" placeholder="Another USP"><button type="button" class="btn" ${act('addClaim')}>Add</button></div>`;
+};
+export const readClaims = (root) => [...root.querySelectorAll('[data-claim]:checked')].map((el) => el.value);
+export const lines = (text, max) => [...new Set(String(text).split('\n').map((l) => l.trim().slice(0, max)).filter(Boolean))].slice(0, 12);
+
+export const adminNote = () => (isAdmin() ? '' : '<p class="muted small" style="margin-top:18px">Only admins can change our own products.</p>');
