@@ -13,7 +13,8 @@ De tool draait als statische site op GitHub Pages. Inloggen, rechten en opslag l
 | Questions | Gedeelde inbox met vragen van bezoekers en conceptantwoorden |
 | Sales brief | Top 3 USP's en samenvatting, klaar om te kopiëren |
 | Projects | Alle vergelijkingen van het team |
-| Settings | Account, wachtwoord, teambeheer (admin) en API-sleutels (admin) |
+| Settings | Account, wachtwoord, je AI koppelen, teambeheer (admin) en API-sleutels (admin) |
+| MCP | Alles hierboven lezen en bewerken vanuit Claude, ChatGPT of een andere AI |
 
 ## Rechten
 
@@ -24,6 +25,26 @@ De tool draait als statische site op GitHub Pages. Inloggen, rechten en opslag l
 | `admin` | Plus team beheren (rollen, blokkeren), API-sleutels, Giordano's eigen producten |
 
 Zelf aanmelden staat uit. Een admin nodigt collega's uit in de tool via **Settings > Team & access > Invite**: dat maakt het account aan en stuurt een uitnodigingsmail (24 uur geldig). Lukt mailen niet, dan toont de tool een persoonlijke link om privé te delen. Accounts verwijderen kan met het prullenbak-icoon in de teamlijst; blokkeren pauzeert alleen de toegang. De collega kiest daarmee zelf een wachtwoord. Wachtwoord vergeten? De admin maakt via **New sign-in link** een nieuwe link. Er wordt geen mail verstuurd, want de ingebouwde mail van Supabase bereikt alleen het Supabase-team. Alleen adressen op `@daar-om.nl` en `@giordanoglobal.com` worden geaccepteerd. Nieuwe accounts krijgen de standaardrol van hun domein (nu `editor`, aan te passen in de tabel `allowed_domains`).
+
+## Je AI koppelen (MCP)
+
+Adres: `https://<project-ref>.supabase.co/functions/v1/mcp` (staat klaar om te kopiëren in **Settings > Connect your AI**).
+
+- **Claude**: Settings > Connectors > Add custom connector, adres plakken, Connect.
+- **Claude Code**: `claude mcp add --transport http tray-studio <adres>`
+- **ChatGPT en andere apps**: voeg een connector of MCP-server toe met dit adres en kies OAuth. Client ID leeg laten.
+
+Je logt in met je Tray Studio-account en geeft toestemming. De AI kan daarna precies wat jij kunt:
+
+| Rol | Tools |
+| --- | --- |
+| `viewer` | 11: overzicht, producten, vergelijkingen, sales brief, CSV, calculator, vragen lezen |
+| `editor` | 26: plus producten, vergelijkingen, celwaardes en vragen toevoegen, bewerken en verwijderen, concurrenten zoeken, pagina's uitlezen, AI-extractie |
+| `admin` | 33: plus Giordano's eigen producten, team, rollen, uitnodigingen en API-providers |
+
+Niet via de MCP: je eigen wachtwoord wijzigen, een foto vanaf je computer uploaden (wel via een webadres) en de lijst met toegestane e-maildomeinen.
+
+De broncode staat in `mcp/` en gebruikt dezelfde logica als de tool (`src/domain`). Na een wijziging: `npm test && npm run build:mcp`. Dat maakt `supabase/functions/mcp/index.ts`, het bestand dat je deployt.
 
 ## Projectstructuur
 
@@ -45,6 +66,8 @@ supabase/
   migrations/              schema, rechten, domeincheck, Vault, startdata
   functions/read-page      productpagina server-side uitlezen
   functions/ai-extract     attribuutwaarde laten vinden door Claude of OpenAI
+  functions/mcp            MCP-server (gegenereerd uit mcp/)
+mcp/                       broncode van de MCP-server: tools, protocol, tests
 dev/                       nepbackend voor `npm run dev:mock`
 ```
 
@@ -66,7 +89,7 @@ npm run dev           # tegen je echte Supabase-project
    ```bash
    supabase link --project-ref <project-ref>
    supabase db push
-   supabase functions deploy read-page ai-extract admin-users research
+   supabase functions deploy read-page ai-extract admin-users research mcp
    supabase secrets set ALLOWED_ORIGINS=https://serviceteam-daarom.github.io,http://localhost:5173
    ```
    Of draai de workflow **Supabase (database and functions)** in GitHub Actions (zie het bestand voor de benodigde secrets).
@@ -75,6 +98,7 @@ npm run dev           # tegen je echte Supabase-project
    - **Hooks > Before User Created**: kies de Postgres-functie `public.hook_before_user_created`. (De database blokkeert andere domeinen ook zonder deze hook; met de hook krijgt de gebruiker een duidelijke melding.)
    - **URL Configuration**: Site URL `https://serviceteam-daarom.github.io/giordano-usp-tool/` en dezelfde URL bij Redirect URLs.
    - **SMTP**: stel een eigen mailserver in. Zonder eigen SMTP stuurt Supabase alleen mail naar leden van het Supabase-team en maximaal 2 per uur, dus bevestigings- en resetmails komen dan niet aan. Gratis opties: Brevo, Resend of MailerSend.
+   - **OAuth Server**: aan, *Authorization Path* `/oauth/consent`, *Allow Dynamic OAuth Apps* aan. Nodig voor de MCP: hiermee melden AI-apps zich aan en vraagt de tool om toestemming.
 4. Maak het eerste account aan in Supabase (Authentication > Users > Add user, Auto Confirm User aan) en maak jezelf admin (SQL editor). Daarna nodig je iedereen uit vanuit de tool:
    ```sql
    update public.profiles set role = 'admin' where email = 'jij@daar-om.nl';

@@ -331,3 +331,34 @@ dialog.wizard {
     flex-direction: column;
   }
 }
+
+/* Connect your AI: Settings and the permission screen */
+.settings p.mcpurl,
+#modal code {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.consent dl {
+  margin: 0;
+  border-top: 1px solid var(--line);
+}
+.consent dt {
+  padding-top: 14px;
+  font-size: 13px;
+  color: #597086;
+}
+.consent dd {
+  margin: 2px 0 0;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+  font-size: 15px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.consent .error {
+  margin: 16px 0 0;
+}
+.consent .btn {
+  margin: 26px 0 20px;
+}

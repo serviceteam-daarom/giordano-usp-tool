@@ -25,13 +25,14 @@ import { initTools } from './views/tools.js';
 import { initSettings } from './views/settings.js';
 import { initWizard } from './views/wizard.js';
 import { initAuthView } from './auth/auth-view.js';
+import { initConsent } from './auth/consent.js';
 import { startSession } from './auth/session.js';
 
 bindEvents();
 initModal();
 initDecorate();
 register({ closeModal });
-[initWorkspace, initCompare, initProducts, initAttribute, initQuestions, initBrief, initProjects, initTools, initSettings, initWizard, initAuthView].forEach((init) => init());
+[initWorkspace, initCompare, initProducts, initAttribute, initQuestions, initBrief, initProjects, initTools, initSettings, initWizard, initAuthView, initConsent].forEach((init) => init());
 
 if (isConfigured()) {
   startSession();

@@ -23,6 +23,15 @@ otp_expiry = 86400
 enabled = true
 uri = "pg-functions://postgres/public/hook_before_user_created"
 
+# Lets AI apps connect to the MCP server with a Tray Studio account.
+[auth.oauth_server]
+enabled = true
+authorization_url_path = "/oauth/consent"
+allow_dynamic_registration = true
+
+[functions.mcp]
+verify_jwt = false  # the function checks the session and role itself
+
 [functions.read-page]
 verify_jwt = false  # the function checks the session and role itself
 

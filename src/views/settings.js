@@ -2,7 +2,7 @@ import { $, esc, act, onChange, register } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import { state, isAdmin } from '../state.js';
 import { openBox, closeModal, notice } from '../ui/modal.js';
-import { loadCredentials, saveCredential, deleteCredential, loadTeam, setUserAccess, updateMyName, inviteUser, newSignInLink, deleteUser } from '../data/api.js';
+import { loadCredentials, saveCredential, deleteCredential, loadTeam, setUserAccess, updateMyName, inviteUser, newSignInLink, deleteUser, mcpUrl, loadConnectedApps, disconnectApp } from '../data/api.js';
 import { supabase } from '../data/supabase.js';
 import { signOut } from '../auth/session.js';
 import { render } from './workspace.js';
@@ -24,6 +24,7 @@ const ROLE_TEXT = {
 };
 
 let team = null;
+let apps = [];
 
 export function onLeaveSettings() {
   team = null;
@@ -38,6 +39,10 @@ export function renderSettings(v) {
 
 ${admin ? `<div class="section mono">Team & access</div><div class="row"><span class="mark">${icon('users')}</span><div class="titleline"><h3>Invite a colleague</h3><p>Creates the account and gives you a personal link to share. They choose their own password.</p></div><div class="end flex"><button class="primary" ${act('inviteColleague')}>${icon('plus')} Invite</button></div></div><div id="team"><div class="row"><p>Loading team…</p></div></div>` : ''}
 
+<div class="section mono">Connect your AI</div>
+<div class="row"><span class="mark">${icon('chat')}</span><div class="titleline"><h3>Work in Tray Studio from Claude or ChatGPT</h3><p>Your AI can read and edit everything you can, with your own account and role (${esc(state.role)}).</p><p class="mcpurl">${esc(mcpUrl())}</p></div><div class="end flex"><button class="primary" ${act('connectAi')}>${icon('plus')} Connect</button></div></div>
+<div id="apps"></div>
+
 <div class="section mono">API providers</div>
 ${PROVIDERS.map((p) => providerRow(p, admin)).join('')}
 <div class="row"><div><h3>How keys are stored</h3><p>Keys are encrypted in Supabase Vault and only used by server functions. They are never sent back to a browser, so this page only shows the last four characters. ${
@@ -49,6 +54,45 @@ ${PROVIDERS.map((p) => providerRow(p, admin)).join('')}
 <div class="row"><div><h3>Shared workspace</h3><p>Comparisons, competitors, notes and questions are saved for the whole team. View options such as compact rows stay on this device.</p></div></div>
 <div class="row"><button ${act('about')}>${icon('info')} About product data</button><button class="end" ${act('signOut')}>Sign out ${icon('right')}</button></div></div>`;
   if (admin) refreshTeam();
+  refreshApps();
+}
+
+async function refreshApps() {
+  try {
+    apps = await loadConnectedApps();
+  } catch {
+    apps = [];
+  }
+  const box = $('#apps');
+  if (!box) return;
+  box.innerHTML = apps
+    .map(
+      (a, i) =>
+        `<div class="row"><span class="mark">${esc((a.client.name || '?').slice(0, 2).toUpperCase())}</span><div class="titleline"><h3>${esc(a.client.name || 'Unknown app')}</h3><p>Connected ${esc(
+          new Date(a.granted_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }),
+        )}</p></div><div class="end flex"><button class="btn" ${act('disconnectAi', i)}>Disconnect</button></div></div>`,
+    )
+    .join('');
+}
+
+function connectAi() {
+  openBox(
+    'Connect your AI',
+    `<p>Add this address as a custom connector (MCP server) in your AI app. It then opens Tray Studio, where you sign in and allow access.</p><textarea readonly id="mcpurl" aria-label="MCP server address" style="height:76px">${esc(mcpUrl())}</textarea><button class="primary" ${act('copyMcpUrl')}>${icon('copy')} Copy address</button>
+<p><b>Claude</b><br>Settings, Connectors, Add custom connector. Paste the address and choose Connect.</p><p><b>Claude Code</b><br><code>claude mcp add --transport http tray-studio ${esc(mcpUrl())}</code></p><p><b>ChatGPT and other apps</b><br>Add a custom connector or MCP server with this address and choose OAuth. Leave the client ID empty.</p><p class="muted">Changes your AI makes are saved for the whole team right away.</p>`,
+  );
+}
+
+async function disconnectAi(i, button) {
+  button.disabled = true;
+  try {
+    await disconnectApp(apps[i].client.id);
+    notice('Disconnected ' + (apps[i].client.name || 'app'));
+    refreshApps();
+  } catch (err) {
+    notice(errorText(err, 'Could not disconnect this app.'));
+    button.disabled = false;
+  }
 }
 
 function providerRow(p, admin) {
@@ -386,6 +430,17 @@ function changePassword() {
 
 export function initSettings() {
   register({
+    connectAi,
+    disconnectAi,
+    copyMcpUrl: async () => {
+      const field = $('#mcpurl');
+      try {
+        await navigator.clipboard.writeText(field.value);
+        notice('Address copied');
+      } catch {
+        field.select();
+      }
+    },
     credential,
     removeKey,
     confirmRemoveKey,

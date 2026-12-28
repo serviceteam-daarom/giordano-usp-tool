@@ -32,6 +32,17 @@ Deze regels zijn getest tegen Postgres: aanmelden met een ander domein, schrijve
 - `read_api_secret` is alleen uitvoerbaar door de service role, die alleen in Edge Functions beschikbaar is.
 - Edge Functions controleren bij elk verzoek de sessie en de rol van de gebruiker.
 
+## MCP (AI koppelen)
+
+- Inloggen loopt via de OAuth 2.1-server van Supabase Auth. Er is geen gedeelde sleutel: iedereen koppelt met zijn eigen account.
+- De MCP-functie gebruikt nooit de service role. Elke aanroep gaat met het token van de gebruiker langs dezelfde row level security als de site.
+- Een rol wijzigen of een account blokkeren werkt direct door, ook in een AI die al gekoppeld is.
+- Elke AI-app mag zich aanmelden (dynamic client registration), maar krijgt pas toegang na inloggen en toestemming. Het toestemmingsscherm toont het account, de rechten en het adres waar de toegang naartoe gaat, met een waarschuwing bij onbekende adressen. Geef alleen toestemming als je zelf net op Connect hebt geklikt.
+- Een token van een gekoppelde AI geeft dezelfde toegang als de gebruiker zelf. Ontkoppelen kan in Settings.
+- Verwijderen en rechten wijzigen zijn gemarkeerd als ingrijpend, zodat AI-apps om bevestiging kunnen vragen.
+- Tekst van webpagina's gaat als onbetrouwbaar gemarkeerd naar de AI. Dat verkleint de kans dat een pagina de AI instructies geeft, maar sluit het niet uit. Controleer wijzigingen na webonderzoek.
+- Opgeslagen API-sleutels zijn ook via de MCP niet uit te lezen. Voer nieuwe sleutels in via Settings, niet in een chat.
+
 ## Browser
 
 - Content Security Policy: scripts alleen van de eigen site, verbindingen alleen naar de eigen site en het Supabase-project, geen inline scripts.

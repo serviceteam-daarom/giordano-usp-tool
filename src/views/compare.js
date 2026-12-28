@@ -4,6 +4,7 @@ import { fmt } from '../lib/format.js';
 import { state, byId, products, canEdit } from '../state.js';
 import { openBox, closeModal } from '../ui/modal.js';
 import { keys, get, display, isReviewed, allRows, uspFields } from '../domain/attributes.js';
+import { trayTotals } from '../domain/export.js';
 import { render, persist, snapshot, go, restore } from './workspace.js';
 import { pic, mark, source } from './common.js';
 
@@ -195,11 +196,9 @@ function calculate() {
       persist();
       $('#total').innerHTML = products()
         .map((p) => {
-          const per = p.fields['Eggs per tray'];
-          const w = p.fields['Tray weight'];
-          const n = per ? Math.ceil(x / per) : 0;
+          const { trays, emptyKg } = trayTotals(p, x);
           return `<div class="box"><b>${esc(p.name)}</b><p>${
-            n ? fmt(n) + ' trays · ' + (typeof w === 'number' ? fmt((n * w) / 1000) + ' kg empty' : 'Weight unknown') : 'Capacity unknown'
+            trays ? fmt(trays) + ' trays · ' + (emptyKg === null ? 'Weight unknown' : fmt(emptyKg) + ' kg empty') : 'Capacity unknown'
           }</p></div>`;
         })
         .join('');
