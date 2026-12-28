@@ -362,3 +362,26 @@ dialog.wizard {
 .consent .btn {
   margin: 26px 0 20px;
 }
+
+/* Sign in with Google, in the form Google prescribes: its own mark, neutral surface */
+.entry .google {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 50px;
+  margin: 4px 0 24px;
+  border: 1px solid #c9d3dc;
+  border-radius: 8px;
+  background: #fdfdfb;
+  font-size: 15px;
+  font-weight: 500;
+}
+.entry .google:hover {
+  background: #eef2f7;
+}
+.entry .google svg {
+  width: 20px;
+  height: 20px;
+}

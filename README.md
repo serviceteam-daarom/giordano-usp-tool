@@ -98,6 +98,7 @@ npm run dev           # tegen je echte Supabase-project
    - **Hooks > Before User Created**: kies de Postgres-functie `public.hook_before_user_created`. (De database blokkeert andere domeinen ook zonder deze hook; met de hook krijgt de gebruiker een duidelijke melding.)
    - **URL Configuration**: Site URL `https://serviceteam-daarom.github.io/giordano-usp-tool/` en dezelfde URL bij Redirect URLs.
    - **SMTP**: stel een eigen mailserver in. Zonder eigen SMTP stuurt Supabase alleen mail naar leden van het Supabase-team en maximaal 2 per uur, dus bevestigings- en resetmails komen dan niet aan. Gratis opties: Brevo, Resend of MailerSend.
+   - **Inloggen met Google** (optioneel): maak in de Google Cloud Console een OAuth-client (type *Web application*) met als redirect URI `https://<project-ref>.supabase.co/auth/v1/callback`. Zet daarna *Sign In / Providers > Google* aan met de Client ID en Client Secret. De knop verschijnt dan vanzelf. Alleen uitgenodigde collega's kunnen ermee inloggen, want zelf aanmelden staat uit.
    - **OAuth Server**: aan, *Authorization Path* `/oauth/consent`, *Allow Dynamic OAuth Apps* aan. Nodig voor de MCP: hiermee melden AI-apps zich aan en vraagt de tool om toestemming.
 4. Maak het eerste account aan in Supabase (Authentication > Users > Add user, Auto Confirm User aan) en maak jezelf admin (SQL editor). Daarna nodig je iedereen uit vanuit de tool:
    ```sql

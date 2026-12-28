@@ -8,7 +8,28 @@ import { renderAuth } from './auth-view.js';
 import { signOut } from './session.js';
 
 // Kept outside the URL, so signing in first does not lose the request.
-let request = new URLSearchParams(location.search).get('authorization_id');
+// Signing in with Google leaves the page, so then it waits in this tab's storage.
+const WAITING = 'trayStudioAuthorization';
+let request = new URLSearchParams(location.search).get('authorization_id') || takeWaiting();
+
+function takeWaiting() {
+  try {
+    const { id, at } = JSON.parse(sessionStorage.getItem(WAITING)) ?? {};
+    sessionStorage.removeItem(WAITING);
+    return Date.now() - at < 10 * 60 * 1000 ? id : null;
+  } catch {
+    return null;
+  }
+}
+
+export function keepAuthorizationRequest() {
+  try {
+    if (request) sessionStorage.setItem(WAITING, JSON.stringify({ id: request, at: Date.now() }));
+  } catch {
+    // Storage is blocked: the person can choose Connect again in the AI app.
+  }
+}
+
 let shownFor = '';
 export const hasAuthorizationRequest = () => Boolean(request);
 
