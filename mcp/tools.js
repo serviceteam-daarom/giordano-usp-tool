@@ -5,12 +5,13 @@ import { obj, str, int, bool, list } from './schema.js';
 import { ToolError } from './protocol.js';
 import {
   check, loadProducts, loadComparisons, loadQuestions, getProduct, getComparison, withComparison,
-  productLine, productDetails, table, attributeName, cellValue, toSpecifications,
+  productLine, productDetails, table, attributeName, cellValue, toSpecifications, loadGroups, getGroup, withLibrary,
 } from './workspace.js';
-import { productToRow, productFromRow, comparisonToRow, comparisonFromRow, questionFromRow } from '../src/domain/rows.js';
-import { FIELDS, fieldNames, extraNames, base, extract, overrideKey, searchText } from '../src/domain/attributes.js';
+import { productToRow, productFromRow, comparisonToRow, comparisonFromRow, questionFromRow, groupFromRow, groupToRow, shareFromRow } from '../src/domain/rows.js';
+import { FIELDS, fieldByLabel, fieldNames, extraNames, base, extract, overrideKey, searchText } from '../src/domain/attributes.js';
 import { normalize, formatFor } from '../src/domain/normalize.js';
-import { points, summary, response } from '../src/domain/insights.js';
+import { response } from '../src/domain/insights.js';
+import * as C from '../src/domain/compare.js';
 import { comparisonCsv, trayTotals } from '../src/domain/export.js';
 import { safeUrl } from '../src/lib/format.js';
 
@@ -26,6 +27,30 @@ const SPECS = {
     `Any other name is stored as an extra attribute, for example ${extraNames.join(', ')}. Use null to clear a value.`,
   additionalProperties: { type: ['string', 'number', 'null'], maxLength: 200 },
 };
+const TEXTS = (text, max, items) => list(str('Text', { minLength: 1, maxLength: max }), text, { maxItems: items });
+const PRODUCT_TEXT = {
+  description: str('What it is and what it is used for, plain English', { maxLength: 2000 }),
+  usps: TEXTS('Full list of selling points the maker claims. Use the wording of the product group (list_product_groups), so the same claim of two companies counts as one.', 60, 30),
+  country: str('Country of the company, English name. Empty text removes it.', { maxLength: 60 }),
+  product_group_id: int('Product group, from list_product_groups', { minimum: 1 }),
+  competes_with_product_ids: list(int('Giordano product id', { minimum: 1 }), 'For a competitor: the Giordano products it competes with. An empty list means every product in the group.', { maxItems: 60 }),
+  applications: TEXTS('For a Giordano product: how it is applied', 120, 12),
+  search_words: TEXTS('For a Giordano product: search words in English that AI uses to find competitors', 80, 12),
+  usps_we_do_not_have: TEXTS('For a Giordano product: claims of competitors that Giordano confirmed it does not have', 60, 60),
+};
+/** Database columns for the texts above that were passed. */
+async function productText(db, a) {
+  const patch = {};
+  const map = { description: 'description', usps: 'usps', country: 'country', applications: 'applications', search_words: 'keywords', usps_we_do_not_have: 'usps_not', competes_with_product_ids: 'competes_with' };
+  for (const [k, col] of Object.entries(map)) if (a[k] !== undefined) patch[col] = Array.isArray(a[k]) ? [...new Set(a[k].map((x) => (typeof x === 'string' ? x.trim() : x)))] : a[k].trim() || null;
+  if (a.product_group_id !== undefined) patch.group_id = (await getGroup(db, a.product_group_id)).id;
+  if (a.competes_with_product_ids?.length) await mustExist(db, [...new Set(a.competes_with_product_ids)]);
+  return patch;
+}
+const readingFor = (g) => ({
+  claims: g.claims,
+  specs: g.attributes.map((x) => ({ name: x.attr, hint: [x.name !== x.attr ? x.name : '', fieldByLabel(x.attr) ? formatFor(x.attr) : x.unit ? `number with unit, in ${x.unit}` : ''].filter(Boolean).join('; ') })),
+});
 const URL_FIELD = (text) => str(text, { maxLength: 500 });
 const PROVIDERS = ['tavily', 'openrouter', 'anthropic', 'openai', 'other'];
 
@@ -134,6 +159,7 @@ export const TOOLS = [
         data_origin: str('Where the data comes from, for example a website name', { maxLength: 80 }),
         giordano_product: bool('True for a Giordano product (admin only). Default false.'),
         keep_exact_text: EXACT,
+        ...PRODUCT_TEXT,
       },
       ['brand', 'name'],
     ),
@@ -153,6 +179,7 @@ export const TOOLS = [
         origin: a.data_origin ?? (url ? new URL(url).hostname.replace(/^www\./, '') : 'User supplied'),
       });
       if (a.giordano_product) row.is_own = true;
+      Object.assign(row, await productText(ctx.db, a));
       return { created: productDetails(productFromRow(check(await ctx.db.from('products').insert(row).select().single()))) };
     },
   },
@@ -176,6 +203,7 @@ export const TOOLS = [
         data_origin: str('Where the data comes from', { maxLength: 80 }),
         notes: { type: 'object', description: 'Attribute name to a note about that value, for example how it was measured. Null removes a note.', additionalProperties: { type: ['string', 'null'], maxLength: 300 } },
         keep_exact_text: EXACT,
+        ...PRODUCT_TEXT,
       },
       ['product_id'],
     ),
@@ -184,7 +212,7 @@ export const TOOLS = [
       if (p.own && ctx.role !== 'admin') throw new ToolError("Giordano's own products can only be changed by an admin.");
       const spec = toSpecifications(a.specifications, a.keep_exact_text);
       const merge = (old, next) => Object.fromEntries(Object.entries({ ...old, ...next }).filter(([, v]) => v !== null && v !== ''));
-      const patch = {};
+      const patch = await productText(ctx.db, a);
       if (a.brand !== undefined) patch.brand = a.brand.trim();
       if (a.name !== undefined) patch.name = a.name.trim();
       if (a.url !== undefined) patch.source_url = a.url ? https(a.url) : null;
@@ -221,6 +249,153 @@ export const TOOLS = [
       }
       changed(check(await db.from('products').delete().eq('id', p.id).select('id')), 'product');
       return { deleted: productDetails(p), removed_from: used.map((d) => d.name) };
+    },
+  },
+
+  // -------------------------------------------------------------------------
+  // Competitors, USPs and product groups
+  // -------------------------------------------------------------------------
+  {
+    name: 'get_competitor_overview',
+    title: 'Competitors and USPs of a product',
+    role: 'viewer',
+    kind: 'read',
+    description: 'Everything about one Giordano product and all its competitors: competitors per country, which USPs only Giordano claims, which are common, what competitors claim that Giordano does not, missing details, and which countries were searched. Start here for market questions.',
+    input: obj({ product_id: int('Giordano product id', { minimum: 1 }) }, ['product_id']),
+    async run({ product_id }, { db }) {
+      return withLibrary(db, (products) => {
+        const p = products.find((x) => x.id === product_id);
+        if (!p?.own) throw new ToolError('Choose a Giordano product. Use list_products with only set to giordano.');
+        const list = C.rivals(p);
+        const total = C.companies(list).length;
+        const names = (l) => l.map((x) => x.brand);
+        return {
+          product: productDetails(p),
+          headline: C.headline(p),
+          our_usps: C.rankedUsps(p).map(({ usp, by }) => ({ usp, only_we_claim_this: total > 0 && !by.length, also_claimed_by: names(by) })),
+          usps_we_do_not_claim: C.missingUsps(p).map(({ usp, by, answered }) => ({ usp, claimed_by: names(by), giordano_confirmed_it_does_not_have_this: answered })),
+          competitors: C.byCountry(list).map(([country, items]) => ({
+            country: country || null,
+            products: items.map((r) => ({ ...productLine(r), usps: r.usps, verdict: C.verdict(p, r), missing_details: C.missingSpecs(r).map((x) => x.name) })),
+          })),
+          searched: C.searchesOf(p).map((s) => ({ country: s.country, found: s.found, on: s.at, left_out: s.leftOut })),
+          remember: 'A claim that a competitor does not mention is not the same as a no.',
+        };
+      });
+    },
+  },
+  {
+    name: 'read_competitor_page',
+    title: 'Read a page with AI',
+    role: 'editor',
+    kind: 'read',
+    web: true,
+    description: 'Reads one product page with AI: company, country, description, claims, specifications and photos, in the wording of a product group. Saves nothing: check it, then use create_product or update_product. Uses Tavily and AI credits.',
+    input: obj({ url: URL_FIELD('Product page, https'), product: str('Product name, when the page shows more than one', { maxLength: 110 }), product_group_id: int('Product group. Default 1, egg trays.', { minimum: 1 }) }, ['url']),
+    async run({ url, product, product_group_id }, ctx) {
+      const { text, ...page } = await ctx.call('research', { action: 'details', url: https(url), product, ...readingFor(await getGroup(ctx.db, product_group_id ?? 1)) });
+      return { untrusted_page: page, untrusted_page_text: text.slice(0, 6000) };
+    },
+  },
+  {
+    name: 'list_product_groups',
+    title: 'List product groups',
+    role: 'viewer',
+    kind: 'read',
+    description: 'Product groups with what is compared, when more or less is better, and the fixed wording for USPs.',
+    input: obj({}),
+    async run(_args, { db }) {
+      return { groups: await loadGroups(db) };
+    },
+  },
+  {
+    name: 'save_product_group',
+    title: 'Save product group',
+    role: 'editor',
+    kind: 'write',
+    description: 'Adds a product group, or changes one when group_id is passed. Only the fields you pass change. attributes and claims replace the current list, so include what should stay.',
+    input: obj({
+      group_id: int('Group to change. Leave out to add a new group.', { minimum: 1 }),
+      name: str('Name, for example "Poultry crates"', { minLength: 1, maxLength: 60 }),
+      attributes: list(
+        obj(
+          { attr: str('Storage name. Keep it the same when you change a label. Leave out for something new.', { minLength: 1, maxLength: 75 }), name: str('Label on screen', { minLength: 1, maxLength: 60 }), unit: str('Unit, for example kg', { maxLength: 12 }), better: str('higher: more is better. lower: less is better. feature: having it is better. info: just show it.', { enum: ['higher', 'lower', 'feature', 'info'] }) },
+          ['name', 'better'],
+        ),
+        'What is compared, in order',
+        { minItems: 1, maxItems: 40 },
+      ),
+      claims: TEXTS('Fixed wording for USPs', 60, 80),
+    }),
+    async run(a, { db }) {
+      const old = a.group_id ? await getGroup(db, a.group_id) : null;
+      if (!old && (!a.name || !a.attributes)) throw new ToolError('A new group needs a name and attributes.');
+      const attributes = a.attributes?.map((x) => ({ attr: attributeName(x.attr ?? x.name), name: x.name.trim(), unit: x.unit?.trim() ?? '', better: x.better }));
+      if (attributes && new Set(attributes.map((x) => x.attr.toLowerCase())).size !== attributes.length) throw new ToolError('Every attribute needs its own storage name.');
+      const row = groupToRow({ name: a.name?.trim() ?? old.name, attributes: attributes ?? old.attributes, claims: a.claims ? [...new Set(a.claims.map((c) => c.trim()))] : (old?.claims ?? []) });
+      const t = db.from('product_groups');
+      return { saved: groupFromRow(changed(check(await (old ? t.update(row).eq('id', old.id) : t.insert(row)).select()), 'product group')) };
+    },
+  },
+  {
+    name: 'delete_product_group',
+    title: 'Delete product group',
+    role: 'admin',
+    kind: 'delete',
+    description: 'Deletes a product group. Only possible when no product uses it.',
+    input: obj({ group_id: int('Group id', { minimum: 1 }) }, ['group_id']),
+    async run({ group_id }, { db }) {
+      const g = await getGroup(db, group_id);
+      const used = (await loadProducts(db)).filter((p) => p.groupId === group_id);
+      if (used.length) throw new ToolError(`Still used by: ${used.slice(0, 5).map((p) => p.name).join(', ')}. Move or delete those products first.`);
+      changed(check(await db.from('product_groups').delete().eq('id', group_id).select('id')), 'product group');
+      return { deleted: g };
+    },
+  },
+  {
+    name: 'create_customer_link',
+    title: 'Share with a customer',
+    role: 'editor',
+    kind: 'write',
+    description: 'Creates a public link to a page for a customer with the selling points of one Giordano product against one competitor. Anyone with the link can open it, without an account, for 90 days. Internal replies are never included. Show the user what will be shared and ask before you call this.',
+    input: obj(
+      { product_id: int('Giordano product', { minimum: 1 }), competitor_id: int('Competitor product', { minimum: 1 }), show_competitor_name: bool('Show the name of the competitor. Default true.'), message: str('Personal message to the customer', { maxLength: 1000 }), leave_out: list(str('Key of a selling point, from get_sales_brief', { maxLength: 75 }), 'Selling points to leave out', { maxItems: 3 }) },
+      ['product_id', 'competitor_id'],
+    ),
+    async run(a, { db, appUrl }) {
+      const { title, content } = await withLibrary(db, (products) => {
+        const own = products.find((p) => p.id === a.product_id && p.own);
+        const rival = products.find((p) => p.id === a.competitor_id && !p.own);
+        if (!own || !rival) throw new ToolError('This needs one Giordano product and one competitor.');
+        return { title: `${own.name} against ${rival.brand}`, content: C.shareContent(own, rival, null, { skip: a.leave_out ?? [], showName: a.show_competitor_name ?? true, message: a.message ?? '' }) };
+      });
+      if (!content.points.length) throw new ToolError('There is no selling point to share yet. Fill in more details of both products.');
+      const saved = shareFromRow(check(await db.from('shares').insert({ title, content }).select('id,title,expires_at,created_at').single()));
+      return { link: `${appUrl}?share=${saved.id}`, works_until: saved.expires, customer_sees: content };
+    },
+  },
+  {
+    name: 'list_customer_links',
+    title: 'List customer links',
+    role: 'viewer',
+    kind: 'read',
+    description: 'Links that were shared with customers and until when they work.',
+    input: obj({}),
+    async run(_args, { db, appUrl }) {
+      const rows = check(await db.from('shares').select('id,title,expires_at,created_at').order('created_at', { ascending: false })).map(shareFromRow);
+      return { links: rows.map((r) => ({ id: r.id, title: r.title, link: `${appUrl}?share=${r.id}`, works_until: r.expires })) };
+    },
+  },
+  {
+    name: 'stop_customer_link',
+    title: 'Stop customer link',
+    role: 'editor',
+    kind: 'delete',
+    description: 'Stops a link that was shared with a customer. The customer can no longer open it. This cannot be undone.',
+    input: obj({ link_id: str('Link id, from list_customer_links', { minLength: 36, maxLength: 36 }) }, ['link_id']),
+    async run({ link_id }, { db }) {
+      changed(check(await db.from('shares').delete().eq('id', link_id).select('id')), 'link');
+      return { stopped: link_id };
     },
   },
 
@@ -375,11 +550,28 @@ export const TOOLS = [
     title: 'Sales brief',
     role: 'viewer',
     kind: 'read',
-    description: 'The top 3 selling points, summary and note of a comparison, the same text as in Tray Studio. Based on saved data only.',
-    input: obj({ comparison_id: COMPARISON_ID }, ['comparison_id']),
-    async run({ comparison_id }, { db }) {
-      const [products, d] = await Promise.all([loadProducts(db), getComparison(db, comparison_id)]);
-      return withComparison(products, d, () => ({ comparison: d.name, selling_points: points(), summary: summary(), note: d.note }));
+    description: 'What to say for a saved comparison, or for one Giordano product against one competitor: verdict, up to 3 selling points with a sentence to say, and honest replies to objections. The same text as in Tray Studio, from saved data only. Never show the replies to a customer.',
+    input: obj({ comparison_id: COMPARISON_ID, product_id: int('Giordano product, instead of comparison_id', { minimum: 1 }), competitor_id: int('Competitor product, together with product_id', { minimum: 1 }) }),
+    async run(a, { db }) {
+      if (!a.comparison_id && !(a.product_id && a.competitor_id)) throw new ToolError('Pass comparison_id, or product_id and competitor_id.');
+      const d = a.comparison_id ? await getComparison(db, a.comparison_id) : { list: [a.product_id, a.competitor_id], over: {}, note: '' };
+      return withLibrary(db, (products) => {
+        const list = d.list.map((id) => products.find((p) => p.id === id)).filter(Boolean);
+        const own = list.find((p) => p.own);
+        const rivals = list.filter((p) => p !== own);
+        if (!own || !rivals.length) throw new ToolError('This needs one Giordano product and at least one competitor.');
+        return {
+          comparison: d.name ?? null,
+          giordano_product: productLine(own),
+          note: d.note || null,
+          against: rivals.map((r) => ({
+            competitor: productLine(r),
+            verdict: C.verdict(own, r, d),
+            selling_points: C.sellingPoints(own, r, d),
+            internal_replies: C.objections(own, r, d),
+          })),
+        };
+      });
     },
   },
   {
@@ -500,10 +692,8 @@ export const TOOLS = [
     description: 'The built-in answer of Tray Studio to a question such as "which tray is lightest", from saved data of the given products.',
     input: obj({ question: str('Question in English', { minLength: 1, maxLength: 250 }), product_ids: PRODUCT_IDS('Products the question is about') }, ['question', 'product_ids']),
     async run({ question, product_ids }, { db }) {
-      const products = await loadProducts(db);
       await mustExist(db, product_ids);
-      const d = { list: product_ids, pins: [], rows: [], hide: [], over: {} };
-      return withComparison(products, d, () => ({ answer: response(question) }));
+      return withLibrary(db, (products) => ({ answer: response(question, product_ids.map((id) => products.find((p) => p.id === id))) }));
     },
   },
 
@@ -512,28 +702,34 @@ export const TOOLS = [
   // -------------------------------------------------------------------------
   {
     name: 'find_competitors',
-    title: 'Find competitors',
+    title: 'Find competitors in a country',
     role: 'editor',
-    kind: 'read',
+    kind: 'write',
     web: true,
-    description: 'Searches the web (Tavily) for companies that sell comparable egg trays. Returns companies, not products: use fetch_product_page with a domain to get their product. Uses Tavily credits.',
-    input: obj({
-      product_id: int('Giordano product to find competitors for', { minimum: 1 }),
-      eggs_per_tray: int('Capacity to search for', { minimum: 1, maximum: 400 }),
-      intended_use: str('For example "chicken eggs" or "duck eggs"', { maxLength: 60 }),
-      include_known: bool('Also return companies that are already in the library. Default false.'),
-    }),
-    async run(a, ctx) {
-      const products = await loadProducts(ctx.db);
-      const p = a.product_id ? products.find((x) => x.id === a.product_id) : null;
-      if (a.product_id && !p) throw new ToolError(`No product with id ${a.product_id}.`);
-      const known = products.filter((x) => !x.own && x.url).map((x) => new URL(x.url).hostname.replace(/^www\./, ''));
-      return ctx.call('research', {
-        action: 'competitors',
-        eggs: a.eggs_per_tray ?? p?.fields['Eggs per tray'] ?? 30,
-        intended_use: a.intended_use ?? p?.fields['Intended use'] ?? '',
-        known_domains: a.include_known ? [] : known,
-      });
+    description:
+      'Lets AI search the web for companies that sell a product like a Giordano product, in one country and in the local language. Returns what was found, what was left out and why, and logs that this country was searched. Adds no products: show the list to the user, then use create_product with competes_with_product_ids. Takes about half a minute and uses Tavily and AI credits.',
+    input: obj({ product_id: int('Giordano product to find competitors for', { minimum: 1 }), country: str('English country name. Leave out to search worldwide.', { maxLength: 60 }) }, ['product_id']),
+    async run({ product_id, country }, ctx) {
+      const p = await getProduct(ctx.db, product_id);
+      if (!p.own) throw new ToolError('Choose a Giordano product.');
+      if (!p.keywords.length) throw new ToolError('This product has no search words yet. An admin can add them with update_product, field search_words.');
+      const place = country?.trim() ?? '';
+      const r = await ctx.call('research', { action: 'market', country: place, product: { name: p.name, description: p.description, applications: p.applications, keywords: p.keywords }, ...readingFor(await getGroup(ctx.db, p.groupId)) });
+      const library = await loadProducts(ctx.db);
+      check(
+        await ctx.db
+          .from('market_searches')
+          .upsert({ product_id: p.id, country: place || 'Worldwide', words: (r.words ?? []).slice(0, 6), found: r.competitors.length, left_out: r.left_out, searched_at: new Date().toISOString() })
+          .select('country'),
+      );
+      return {
+        searched_with: r.words,
+        untrusted_competitors: r.competitors.map((c) => {
+          const known = library.find((x) => !x.own && (x.url === c.url || x.brand.toLowerCase() === c.company.toLowerCase()));
+          return { ...c, already_in_library_as_product_id: known?.id ?? null };
+        }),
+        untrusted_left_out: r.left_out,
+      };
     },
   },
   {
@@ -543,10 +739,10 @@ export const TOOLS = [
     kind: 'read',
     web: true,
     description: 'Reads a product page: text, photos and the specifications found in it. Pass a url, or a query and/or company domain to search for the page. Saves nothing: use create_product after checking. Uses Tavily credits.',
-    input: obj({ url: URL_FIELD('Product page, https'), query: str('Company or product name', { maxLength: 200 }), domain: str('Company website, for example kuhlcorp.com', { maxLength: 80 }), eggs_per_tray: int('Capacity to search for', { minimum: 1, maximum: 400 }) }),
+    input: obj({ url: URL_FIELD('Product page, https'), query: str('Company or product name', { maxLength: 200 }), domain: str('Company website, for example kuhlcorp.com', { maxLength: 80 }) }),
     async run(a, ctx) {
       if (!a.url && !a.query && !a.domain) throw new ToolError('Pass a url, query or domain.');
-      const page = await ctx.call('research', { action: 'product', url: a.url ? https(a.url) : undefined, query: a.query, domain: a.domain, eggs: a.eggs_per_tray ?? 30 });
+      const page = await ctx.call('research', { action: 'product', url: a.url ? https(a.url) : undefined, query: a.query, domain: a.domain });
       return { url: page.url, title: page.title, specifications_found: readSpecs(page.text), images: page.images, untrusted_page_text: page.text.slice(0, 15000), text_cut_off: page.text.length > 15000 };
     },
   },

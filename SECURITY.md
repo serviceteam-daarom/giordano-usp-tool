@@ -65,3 +65,16 @@ De oude versie van deze repo bevatte een in de browser versleutelde app met vast
 ## Een probleem melden
 
 Mail naar de verantwoordelijke bij daar-om.nl, niet via een publieke issue.
+
+## Links voor klanten
+
+- Een klantlink (`?share=<id>`) werkt zonder account. Het id is willekeurig (122 bits) en niet te raden.
+- De link bevat een kopie van precies wat de verkoper koos: productnamen, foto's, gekozen punten en een bericht. Antwoorden op bezwaren, notities en andere data zitten er nooit in.
+- Bezoekers zonder account kunnen alleen de functie `get_share` aanroepen, voor één link tegelijk. Alle tabellen zijn voor hen dicht.
+- Links stoppen na 90 dagen. Editors kunnen ze eerder stoppen onder **Comparisons**.
+
+## Informatie van het web
+
+- Zoekresultaten en pagina's zijn onbetrouwbaar. De AI krijgt ze als data, en de server accepteert alleen bedrijven waarvan het adres echt in de resultaten staat.
+- Getallen en vrije claims die niet in de bron staan, worden weggegooid.
+- Niets komt in de bibliotheek zonder dat iemand het toevoegt. Wat iemand zelf invulde, wordt niet overschreven.

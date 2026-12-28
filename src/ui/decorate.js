@@ -1,17 +1,16 @@
 import { icon } from '../lib/icons.js';
 
-// Adds the round "action dot" from the design to every button with a label.
+// Adds the round "action dot" to the buttons on the sign-in screen.
 function decorate() {
-  document.querySelectorAll('button.btn,button.primary,button.dark,button.chip,button.attribute').forEach((b) => {
+  document.querySelectorAll('.entry button.btn,.entry button.primary').forEach((b) => {
     if (b.querySelector('.actiondot')) return;
     const el = document.createElement('span');
     el.className = 'actiondot';
     el.setAttribute('aria-hidden', 'true');
     const svg = b.querySelector(':scope > svg');
     if (svg) el.append(svg);
-    else el.innerHTML = icon(b.classList.contains('chip') ? 'plus' : 'right');
-    if (b.closest('.entry')) b.append(el);
-    else b.prepend(el);
+    else el.innerHTML = icon('right');
+    b.append(el);
   });
 }
 

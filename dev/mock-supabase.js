@@ -21,6 +21,7 @@ class Query {
   }
   select() { return this; }
   order() { return this; }
+  upsert(row) { this.op = 'upsert'; this.payload = row; return this; }
   eq(col, val) { this.filters.push((r) => r[col] === val); return this; }
   in(col, vals) { this.filters.push((r) => vals.includes(r[col])); return this; }
   insert(row) { this.op = 'insert'; this.payload = row; return this; }
@@ -31,9 +32,16 @@ class Query {
   then(resolve) {
     const rows = db[this.table];
     let data;
-    if (this.op === 'insert') {
-      const row = { id: this.table === 'comparisons' ? crypto.randomUUID() : nextId++, created_at: new Date().toISOString(), ...this.payload };
+    if (this.op === 'upsert') {
+      const old = rows.find((r) => r.product_id === this.payload.product_id && r.country === this.payload.country);
+      if (old) Object.assign(old, this.payload);
+      else rows.push(this.payload);
+      data = [this.payload];
+    } else if (this.op === 'insert') {
+      const row = { id: ['comparisons', 'shares'].includes(this.table) ? crypto.randomUUID() : nextId++, created_at: new Date().toISOString(), expires_at: '2027-03-28T00:00:00Z', ...this.payload };
       rows.push(row);
+      // Kept in this tab, so the link for a customer can be opened in mock mode too.
+      if (this.table === 'shares') sessionStorage.setItem('mockShares', JSON.stringify({ ...JSON.parse(sessionStorage.getItem('mockShares') ?? '{}'), [row.id]: row.content }));
       data = [row];
     } else {
       const hit = rows.filter((r) => this.filters.every((f) => f(r)));
@@ -43,6 +51,18 @@ class Query {
     }
     resolve({ data: this.one ? structuredClone(data[0] ?? null) : structuredClone(data), error: null });
   }
+}
+
+// A few invented companies, enough to try every screen of the search.
+async function found({ action, country, url, product }) {
+  await new Promise((r) => setTimeout(r, 400));
+  if (action === 'details')
+    return { url, title: 'PT-30', text: 'Tray weight: 0.132 kg', read_by_ai: true, images: ['img/products/bypc-30-cell.webp', 'img/products/eco-filler-flat.webp'], company: product ? '' : 'Plasteggtray', product: 'PT-30', country: 'Spain', description: 'Reusable tray for 30 eggs, made for farms and packing stations.', claims: ['Recyclable', 'Easy to wash', 'Fast delivery'], specs: { 'Tray weight': '132 g', 'Eggs per tray': '30', Footprint: '30 x 30 cm', Warranty: '2 years' } };
+  return {
+    words: ['eggs ' + country],
+    competitors: country === 'Germany' ? [] : [{ company: 'Trays of ' + (country || 'the World'), product: 'PT-30', country, url: 'https://trays.example/' + country, description: 'Maker of reusable trays.', claims: ['Stackable', 'Virgin plastic'], specs: { 'Eggs per tray': '30', 'Tray weight': '0.139 kg' } }],
+    left_out: [{ name: 'Paper Trays, pulp tray', reason: 'Paper pulp for single use.', url: 'https://paper.example/' + country }],
+  };
 }
 
 export function createClient() {
@@ -79,6 +99,7 @@ export function createClient() {
     from: (table) => new Query(table),
     async rpc(name, args) {
       if (name === 'current_app_role') return { data: new URLSearchParams(location.search).get('role') || 'admin', error: null };
+      if (name === 'get_share') return { data: JSON.parse(sessionStorage.getItem('mockShares') ?? '{}')[args.p_id] ?? null, error: null };
       if (name === 'list_api_credentials') return { data: db.api_credentials, error: null };
       if (name === 'admin_save_api_credential') {
         db.api_credentials = db.api_credentials.filter((c) => c.provider !== args.p_provider);
@@ -92,11 +113,13 @@ export function createClient() {
     storage: { from: () => ({ upload: async () => ({ error: null }), getPublicUrl: () => ({ data: { publicUrl: '' } }) }) },
     functions: {
       invoke: async (name, { body } = {}) =>
-        name === 'research'
+        name === 'research' && body.action === 'market' && body.country === 'France'
+          ? { data: null, error: { message: 'x', context: { json: async () => ({ error: 'The AI provider did not give a usable answer.' }) } } }
+          : name === 'research'
           ? {
               data:
-                body.action === 'competitors'
-                  ? { companies: [{ name: 'Plasteggtray Co', domain: 'plasteggtray.example', url: 'https://plasteggtray.example/', country: 'Spain', note: 'Reusable 30-cell trays for farms' }, { name: 'Hatchpack', domain: 'hatchpack.example', url: 'https://hatchpack.example/', country: 'Netherlands', note: 'Hatchery trays and crates' }] }
+                body.action === 'market' || body.action === 'details'
+                  ? await found(body)
                   : body.action === 'product'
                     ? {
                         url: body.url || 'https://' + (body.domain || 'plasteggtray.example') + '/trays/pt-30',

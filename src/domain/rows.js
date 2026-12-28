@@ -23,6 +23,14 @@ export function productFromRow(r) {
     origin: r.data_origin,
     raw: r.raw_text ?? '',
     createdBy: r.created_by,
+    groupId: Number(r.group_id ?? 1),
+    description: r.description ?? '',
+    applications: r.applications ?? [],
+    keywords: r.keywords ?? [],
+    usps: r.usps ?? [],
+    uspsNot: r.usps_not ?? [],
+    country: r.country ?? '',
+    competesWith: (r.competes_with ?? []).map(Number),
   };
 }
 
@@ -35,7 +43,15 @@ export function productToRow(p) {
     raw_text: p.raw || null,
     extras: p.extras ?? {},
     data_origin: p.origin ?? 'User supplied',
+    description: p.description?.slice(0, 2000) || null,
+    applications: p.applications ?? [],
+    keywords: p.keywords ?? [],
+    usps: p.usps ?? [],
+    usps_not: p.uspsNot ?? [],
+    country: p.country || null,
+    competes_with: p.competesWith ?? [],
   };
+  if (p.groupId) row.group_id = p.groupId;
   for (const f of FIELDS) row[f.col] = p.fields[f.label] ?? null;
   return row;
 }
@@ -81,3 +97,8 @@ export const questionFromRow = (r) => ({
   done: r.done,
   demo: r.is_sample,
 });
+
+export const groupFromRow = (r) => ({ id: Number(r.id), name: r.name, attributes: r.attributes ?? [], claims: r.claims ?? [] });
+export const groupToRow = (g) => ({ name: g.name, attributes: g.attributes, claims: g.claims });
+export const searchFromRow = (r) => ({ productId: Number(r.product_id), country: r.country, words: r.words ?? [], found: r.found, leftOut: r.left_out ?? [], at: r.searched_at });
+export const shareFromRow = (r) => ({ id: r.id, title: r.title, expires: r.expires_at, created: r.created_at });

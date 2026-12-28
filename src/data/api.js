@@ -1,7 +1,7 @@
 import { supabase } from './supabase.js';
 import { config } from '../config.js';
-import { state, canEdit } from '../state.js';
-import { productFromRow, productToRow, comparisonFromRow, comparisonToRow, questionFromRow } from '../domain/rows.js';
+import { state } from '../state.js';
+import { productFromRow, productToRow, comparisonFromRow, comparisonToRow, questionFromRow, groupFromRow, groupToRow, searchFromRow, shareFromRow } from '../domain/rows.js';
 
 function check({ data, error }) {
   if (error) throw error;
@@ -30,15 +30,21 @@ export async function updateMyName(name) {
 // ---------------------------------------------------------------------------
 
 async function fetchWorkspace() {
-  const [p, c, q] = await Promise.all([
+  const [p, g, c, q, m, s] = await Promise.all([
     supabase.from('products').select('*').order('is_own', { ascending: false }).order('id'),
-    supabase.from('comparisons').select('*').order('position').order('created_at'),
+    supabase.from('product_groups').select('*').order('id'),
+    supabase.from('comparisons').select('*').order('updated_at', { ascending: false }),
     supabase.from('questions').select('*').order('created_at', { ascending: false }),
+    supabase.from('market_searches').select('*').order('country'),
+    supabase.from('shares').select('id,title,expires_at,created_at').order('created_at', { ascending: false }),
   ]);
   return {
     products: check(p).map(productFromRow),
+    groups: check(g).map(groupFromRow),
     comparisons: check(c).map(comparisonFromRow),
     questions: check(q).map(questionFromRow),
+    searches: check(m).map(searchFromRow),
+    shares: check(s).map(shareFromRow),
   };
 }
 
@@ -53,68 +59,99 @@ export async function loadWorkspace() {
  */
 export async function reloadWorkspace(mayApply) {
   const fresh = await fetchWorkspace();
-  if (pending.size || saving || !mayApply()) return false;
-  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-  if (same(fresh.products, state.products) && same(fresh.questions, state.questions) && same(fresh.comparisons.map(comparisonToRow), state.comparisons.map(comparisonToRow))) return false;
+  if (!mayApply() || Object.keys(fresh).every((k) => JSON.stringify(fresh[k]) === JSON.stringify(state[k]))) return false;
   Object.assign(state, fresh);
-  fresh.comparisons.forEach(markSaved);
   return true;
 }
 
-// Comparisons are saved shortly after the last change, so typing a note or
-// toggling a view option does not send a request per keystroke. Only columns that
-// changed are sent, so a save does not undo what someone else just changed.
-const pending = new Map();
-const lastSaved = new Map();
-let saving = 0;
-let onSaveError = () => {};
-export const setSaveErrorHandler = (fn) => (onSaveError = fn);
+// Row level security hides rows someone may not change, so no result means "not allowed".
+function changed(result) {
+  const rows = check(result);
+  if (!rows?.length) throw new Error('permission denied');
+  return rows[0];
+}
+const replace = (list, item) => {
+  const i = list.findIndex((x) => x.id === item.id);
+  if (i < 0) list.push(item);
+  else list[i] = item;
+  return item;
+};
+const drop = (key, id) => (state[key] = state[key].filter((x) => x.id !== id));
 
-export function queueSave(d) {
-  if (!canEdit() || !d?.id) return;
-  const row = comparisonToRow(d);
-  const snapshot = JSON.stringify(row);
-  if (lastSaved.get(d.id) === snapshot) return;
-  clearTimeout(pending.get(d.id));
-  pending.set(
-    d.id,
-    setTimeout(async () => {
-      pending.delete(d.id);
-      const before = JSON.parse(lastSaved.get(d.id) ?? '{}');
-      const patch = Object.fromEntries(Object.entries(row).filter(([k, v]) => JSON.stringify(v) !== JSON.stringify(before[k])));
-      if (!Object.keys(patch).length) return;
-      saving++;
-      const { error } = await supabase.from('comparisons').update(patch).eq('id', d.id);
-      saving--;
-      if (error) onSaveError(error);
-      else lastSaved.set(d.id, snapshot);
-    }, 600),
-  );
+// Products --------------------------------------------------------------------
+
+export async function createProduct(p) {
+  const row = { ...productToRow(p), ...(p.own ? { is_own: true } : {}) };
+  return replace(state.products, productFromRow(check(await supabase.from('products').insert(row).select().single())));
 }
 
-export function markSaved(d) {
-  lastSaved.set(d.id, JSON.stringify(comparisonToRow(d)));
+/** `patch` holds database columns, so only what changed is sent. */
+export async function updateProduct(id, patch) {
+  return replace(state.products, productFromRow(changed(await supabase.from('products').update(patch).eq('id', id).select())));
 }
 
-export async function createComparison(d) {
-  const row = check(await supabase.from('comparisons').insert(comparisonToRow(d)).select().single());
-  const created = comparisonFromRow(row);
-  markSaved(created);
+export async function deleteProduct(id) {
+  changed(await supabase.from('products').delete().eq('id', id).select('id'));
+  drop('products', id);
+}
+
+// Product groups --------------------------------------------------------------
+
+export async function saveGroup(g) {
+  const table = supabase.from('product_groups');
+  const row = groupToRow(g);
+  return replace(state.groups, groupFromRow(changed(await (g.id ? table.update(row).eq('id', g.id) : table.insert(row)).select())));
+}
+
+export async function deleteGroup(id) {
+  changed(await supabase.from('product_groups').delete().eq('id', id).select('id'));
+  drop('groups', id);
+}
+
+// Comparisons -----------------------------------------------------------------
+
+export async function createComparison(name, list, from = {}) {
+  const row = comparisonToRow({ ...from, name, list });
+  const created = comparisonFromRow(check(await supabase.from('comparisons').insert(row).select().single()));
+  state.comparisons.unshift(created);
   return created;
 }
 
+export async function updateComparison(id, patch) {
+  return replace(state.comparisons, comparisonFromRow(changed(await supabase.from('comparisons').update(patch).eq('id', id).select())));
+}
+
 export async function deleteComparison(id) {
-  check(await supabase.from('comparisons').delete().eq('id', id));
+  changed(await supabase.from('comparisons').delete().eq('id', id).select('id'));
+  drop('comparisons', id);
 }
 
-export async function createComparisonFrom(name, productIds, position, over = {}) {
-  return createComparison({ name, list: productIds, pins: [], rows: [], hide: [], over, position });
+// Search log and customer links -------------------------------------------------
+
+export async function logSearch({ productId, country, words, found, leftOut }) {
+  const row = { product_id: productId, country, words, found, left_out: leftOut, searched_at: new Date().toISOString() };
+  const saved = searchFromRow(check(await supabase.from('market_searches').upsert(row).select().single()));
+  state.searches = [...state.searches.filter((s) => s.productId !== productId || s.country !== country), saved];
 }
 
-export async function createProduct(p) {
-  const row = check(await supabase.from('products').insert(productToRow(p)).select().single());
-  return productFromRow(row);
+export async function createShare(title, content) {
+  const saved = shareFromRow(check(await supabase.from('shares').insert({ title: title.slice(0, 160), content }).select('id,title,expires_at,created_at').single()));
+  state.shares.unshift(saved);
+  return saved;
 }
+export const shareUrl = (id) => `${location.origin}${location.pathname}?share=${id}`;
+
+export async function deleteShare(id) {
+  changed(await supabase.from('shares').delete().eq('id', id).select('id'));
+  drop('shares', id);
+}
+
+/** Works without an account: only returns what was chosen for the customer. */
+export async function loadShare(id) {
+  return check(await supabase.rpc('get_share', { p_id: id }));
+}
+
+// Questions -------------------------------------------------------------------
 
 export async function addQuestion(productId, question) {
   const row = check(await supabase.from('questions').insert({ product_id: productId, question }).select().single());
@@ -123,6 +160,11 @@ export async function addQuestion(productId, question) {
 
 export async function updateQuestion(id, patch) {
   check(await supabase.from('questions').update(patch).eq('id', id));
+}
+
+export async function deleteQuestion(id) {
+  changed(await supabase.from('questions').delete().eq('id', id).select('id'));
+  drop('questions', id);
 }
 
 export async function uploadProductImage(file) {
@@ -142,12 +184,6 @@ export async function readPage(url) {
   const { data, error } = await supabase.functions.invoke('read-page', { body: { url } });
   if (error || !data?.text) throw error ?? new Error('Page unavailable');
   return data.text;
-}
-
-export async function aiExtract(attribute, items) {
-  const { data, error } = await supabase.functions.invoke('ai-extract', { body: { attribute, items } });
-  if (error) throw error;
-  return data;
 }
 
 // ---------------------------------------------------------------------------
@@ -202,7 +238,7 @@ export const inviteUser = (email, fullName, role) => adminUsers({ action: 'invit
 export const newSignInLink = (userId) => adminUsers({ action: 'link', user_id: userId });
 export const deleteUser = (userId) => adminUsers({ action: 'delete', user_id: userId });
 
-// Web research with Tavily (server side; the key stays in Vault).
+// Web research with Tavily and the AI provider (server side; keys stay in Vault).
 export async function research(action, payload = {}) {
   const { data, error } = await supabase.functions.invoke('research', { body: { action, ...payload } });
   if (error) {
@@ -215,13 +251,6 @@ export async function research(action, payload = {}) {
     throw new Error(message);
   }
   return data;
-}
-
-/** Several fields from one product text in a single AI request. */
-export async function aiFields(text, fields, formats = {}) {
-  const { data, error } = await supabase.functions.invoke('ai-extract', { body: { fields, formats, items: [{ id: 'p', text: text.slice(0, 4000) }] } });
-  if (error) throw error;
-  return data?.fields ?? {};
 }
 
 // ---------------------------------------------------------------------------

@@ -1,8 +1,8 @@
 {
   "name": "giordano-tray-studio",
   "private": true,
-  "version": "2.0.0",
-  "description": "Tray Studio: compare Giordano egg trays with competitors and turn the differences into sales arguments.",
+  "version": "3.0.0",
+  "description": "Tray Studio: starts from Giordano products, finds competitors per country and turns the differences into sales arguments.",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -11,7 +11,7 @@
     "preview": "vite preview",
     "lint": "eslint src mcp",
     "build:mcp": "node mcp/build.js",
-    "test": "node --test mcp/mcp.test.js"
+    "test": "node --test mcp/mcp.test.js src/domain/compare.test.js"
   },
   "dependencies": {
     "@fontsource/poppins": "^5.1.0",
