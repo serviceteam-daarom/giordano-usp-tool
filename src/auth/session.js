@@ -2,7 +2,7 @@ import { supabase, initialLinkType } from '../data/supabase.js';
 import { state } from '../state.js';
 import { loadProfile, loadWorkspace, loadCredentials, setSaveErrorHandler, markSaved } from '../data/api.js';
 import { renderAuth } from './auth-view.js';
-import { config } from '../config.js';
+import { config, domainList } from '../config.js';
 import { hasAuthorizationRequest, keepAuthorizationRequest, renderConsent } from './consent.js';
 import { load, render } from '../views/workspace.js';
 import { closeModal, notice } from '../ui/modal.js';
@@ -31,7 +31,7 @@ export function googleEnabled() {
   return google;
 }
 
-/** Leaves the page for Google. Only works for people who were invited: sign-up is off. */
+/** Leaves the page for Google. The database only accepts addresses on an allowed domain. */
 export async function signInWithGoogle() {
   keepAuthorizationRequest();
   const { error } = await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: appUrl(), queryParams: { prompt: 'select_account' } } });
@@ -108,7 +108,7 @@ function linkError() {
   if (!code) return '';
   history.replaceState(null, '', appUrl());
   const text = code + ' ' + params.get('error_description');
-  if (/signup|not allowed|domain/i.test(text)) return 'There is no Tray Studio account for this Google address. Ask an admin to invite you.';
+  if (/signup|not allowed|domain|sign up with|saving new user/i.test(text)) return `Use a Google account with a ${domainList()} address.`;
   if (/access_denied/.test(code) && !/expired/.test(text)) return 'Google sign-in was cancelled.';
   if (/bad_oauth|provider|unexpected_failure|server_error/.test(code)) return 'Google sign-in did not work. Try again or use your password.';
   return /expired/.test(code + params.get('error_description'))

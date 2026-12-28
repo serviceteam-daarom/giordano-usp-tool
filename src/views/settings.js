@@ -50,7 +50,7 @@ ${PROVIDERS.map((p) => providerRow(p, admin)).join('')}
   }</p></div></div>
 
 <div class="section mono">Privacy & access</div>
-<div class="row"><div><h3>Who can sign in</h3><p>Only accounts with a confirmed ${esc(domainList())} email address. New accounts get the default role of their domain. Admins can change roles or block access at any time.</p></div></div>
+<div class="row"><div><h3>Who can sign in</h3><p>Only accounts with a confirmed ${esc(domainList())} email address. They can start by themselves with Google and get the default role of their domain. Admins can change roles or block access at any time.</p></div></div>
 <div class="row"><div><h3>Shared workspace</h3><p>Comparisons, competitors, notes and questions are saved for the whole team. View options such as compact rows stay on this device.</p></div></div>
 <div class="row"><button ${act('about')}>${icon('info')} About product data</button><button class="end" ${act('signOut')}>Sign out ${icon('right')}</button></div></div>`;
   if (admin) refreshTeam();
@@ -205,7 +205,7 @@ function removeUser(id) {
   const u = team.find((x) => x.id === id);
   openBox(
     'Delete this account?',
-    `<p><b>${esc(u.full_name || u.email)}</b> (${esc(u.email)}) loses access right away and the account is removed. Comparisons, competitors and questions they made stay in the workspace.</p><p class="muted">To only pause access, use Block instead.</p><p class="error" role="alert"></p><div class="between"><button class="primary" ${act('confirmRemoveUser', id)}>Delete account</button><button class="btn" ${act('closeModal')}>Cancel</button></div>`,
+    `<p><b>${esc(u.full_name || u.email)}</b> (${esc(u.email)}) loses access right away and the account is removed. Comparisons, competitors and questions they made stay in the workspace.</p><p class="muted">To keep someone out, use Block instead. Someone with an approved email address can sign in with Google again and then gets a new account.</p><p class="error" role="alert"></p><div class="between"><button class="primary" ${act('confirmRemoveUser', id)}>Delete account</button><button class="btn" ${act('closeModal')}>Cancel</button></div>`,
   );
 }
 

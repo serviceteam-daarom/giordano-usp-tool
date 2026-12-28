@@ -95,6 +95,7 @@ const GOOGLE_MARK =
 
 async function addGoogle(form) {
   if (!(await googleEnabled()) || !form.isConnected || form.querySelector('.google')) return;
+  form.querySelector('small').innerHTML = `No account yet? Continue with Google with your ${esc(domainList())} address.<br>${linkButton('Forgot password?', 'authMode', 'reset')}`;
   form.querySelector('small').insertAdjacentHTML('beforebegin', `<button type="button" class="google" ${act('googleSignIn')}>${GOOGLE_MARK}<span>Continue with Google</span></button>`);
 }
 
