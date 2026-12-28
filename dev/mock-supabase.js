@@ -59,6 +59,7 @@ export function createClient() {
         emit('SIGNED_IN');
         return { data: { session }, error: null };
       },
+      async signInWithOAuth({ options }) { location.assign(options.redirectTo + '?google=demo'); return { error: null }; },
       async signUp() { return { data: {}, error: null }; },
       async resetPasswordForEmail() { return { error: null }; },
       async updateUser() { return { error: null }; },

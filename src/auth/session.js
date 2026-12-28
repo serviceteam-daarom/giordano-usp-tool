@@ -2,7 +2,8 @@ import { supabase, initialLinkType } from '../data/supabase.js';
 import { state } from '../state.js';
 import { loadProfile, loadWorkspace, loadCredentials, setSaveErrorHandler, markSaved } from '../data/api.js';
 import { renderAuth } from './auth-view.js';
-import { hasAuthorizationRequest, renderConsent } from './consent.js';
+import { config } from '../config.js';
+import { hasAuthorizationRequest, keepAuthorizationRequest, renderConsent } from './consent.js';
 import { load, render } from '../views/workspace.js';
 import { closeModal, notice } from '../ui/modal.js';
 
@@ -15,6 +16,26 @@ export async function signIn(email, password) {
     if (/confirm/i.test(error.message)) throw new Error('Confirm your email address first. Check your inbox for the link.');
     throw new Error('Email or password is incorrect.');
   }
+}
+
+/** Whether Google sign-in is switched on in Supabase (Authentication > Sign In / Providers). */
+let google;
+export function googleEnabled() {
+  google ??= fetch(`${config.supabaseUrl}/auth/v1/settings`, { headers: { apikey: config.supabaseKey } })
+    .then((r) => r.json())
+    .then((s) => s.external?.google === true)
+    .catch(() => {
+      google = undefined; // try again next time
+      return false;
+    });
+  return google;
+}
+
+/** Leaves the page for Google. Only works for people who were invited: sign-up is off. */
+export async function signInWithGoogle() {
+  keepAuthorizationRequest();
+  const { error } = await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: appUrl(), queryParams: { prompt: 'select_account' } } });
+  if (error) throw new Error('Google sign-in is not available right now. Use your password.');
 }
 
 export async function requestReset(email) {
@@ -86,6 +107,10 @@ function linkError() {
   const code = params.get('error_code') || params.get('error');
   if (!code) return '';
   history.replaceState(null, '', appUrl());
+  const text = code + ' ' + params.get('error_description');
+  if (/signup|not allowed|domain/i.test(text)) return 'There is no Tray Studio account for this Google address. Ask an admin to invite you.';
+  if (/access_denied/.test(code) && !/expired/.test(text)) return 'Google sign-in was cancelled.';
+  if (/bad_oauth|provider|unexpected_failure|server_error/.test(code)) return 'Google sign-in did not work. Try again or use your password.';
   return /expired/.test(code + params.get('error_description'))
     ? 'This link has expired. Request a new one.'
     : 'This link is not valid anymore. Sign in or request a new link.';
