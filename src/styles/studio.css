@@ -480,3 +480,21 @@ button.src:hover{color:var(--red);text-decoration:underline;text-underline-offse
 .blogo.pic img{mix-blend-mode:multiply}
 @media(max-width:900px){.rv.co{grid-template-columns:64px minmax(0,1fr) auto}
 .blogo.pic{width:64px;max-width:64px;height:48px}}
+/* An SVG without its own size gets zero width in an automatic box, so every logo box
+   has a fixed size and the logo fills it. */
+.blogo{width:130px;max-width:100%}
+.blogo img,.blogo.pic img,.rv .blogo img,.paper .pp .blogo img{width:100%;height:100%;max-width:none;max-height:none;margin:0;object-fit:contain}
+.blogo.small{width:80px}
+.blogo.small img,.blogo.big img{object-position:left center}
+.lib .pc .blogo.small{width:46px}
+.lib .pc .blogo.small img{object-position:right top}
+.blogo.big{width:240px}
+.blogo.pic{width:84px}
+.cr.h>span .blogo,th .blogo,.pick .blogo{width:80px}
+.paper .pp .blogo{width:120px}
+.logobox{grid-template:minmax(0,1fr)/minmax(0,1fr)}
+.logobox img{width:100%;height:100%;max-height:none}
+.logobox span{justify-self:center}
+@media(max-width:900px){.blogo.pic{width:64px}}
+.paper .pp>div{overflow-wrap:anywhere}
+@media(max-width:680px){.paper .pp{gap:12px;font-size:14px}}
