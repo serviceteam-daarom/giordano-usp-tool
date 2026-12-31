@@ -125,7 +125,7 @@ export const TOOLS = [
       const [p, groups] = await Promise.all([getProduct(ctx.db, a.product_id), loadGroups(ctx.db)]);
       if (p.own && ctx.role !== 'admin') throw new ToolError("Giordano's own products can only be changed by an admin.");
       const { patch, warning } = await productPatch(p, a, ctx);
-      if (!Object.keys(patch).length) throw new ToolError(warning ?? 'Nothing to change: pass at least one field.');
+      if (!Object.keys(patch).length) throw new ToolError(warning?.replace(' The rest was.', '') ?? 'Nothing to change: pass at least one field.');
       const after = productFromRow(changed(check(await ctx.db.from('products').update(patch).eq('id', p.id).select()), 'product'));
       return { changed: Object.keys(patch), after: productDetails(after, groups), ...(warning ? { warning } : {}), undo: 'list_history shows the version before this change.' };
     },

@@ -2,11 +2,21 @@
 // to work on the interface without a Supabase project. Never part of a build.
 import seed from './mock-data.json';
 
+let nextId = 1000;
 const db = structuredClone(seed);
 for (const t of ['share_opens', 'competitor_suggestions', 'search_jobs', 'change_log']) db[t] ??= [];
+db.brands ??= [...new Set(db.products.map((p) => p.brand))].map((name, i) => {
+  const list = db.products.filter((p) => p.brand === name);
+  return { id: i + 1, name, is_own: list[0].is_own, logo_path: { 'Giordano Global': 'img/brands/giordano.png', Baoyanchengxiang: 'img/brands/bypc.webp', Kuhl: 'img/brands/kuhl.png' }[name] ?? null, website: null, country: list[0].country ?? null };
+});
+const link = (row) => {
+  let b = db.brands.find((x) => x.name.toLowerCase() === row.brand.toLowerCase());
+  if (!b) db.brands.push((b = { id: nextId++, name: row.brand, is_own: !!row.is_own, country: row.country ?? null }));
+  row.brand_id = b.id;
+};
+db.products.forEach(link);
 db.grants = [{ client: { id: 'c1', name: 'Claude' }, scopes: ['email'], granted_at: '2026-12-28T09:00:00Z' }];
 globalThis.mockDb = db; // to simulate changes made elsewhere
-let nextId = 1000;
 let session = null;
 const listeners = new Set();
 const emit = (event) => listeners.forEach((fn) => fn(event, session));
@@ -14,7 +24,7 @@ const user = { id: 'u-admin', email: 'demo@daar-om.nl' };
 
 // A small version of the history the database keeps.
 function logChange(table, row, action, patch) {
-  if (!['products', 'product_groups', 'comparisons'].includes(table)) return;
+  if (!['products', 'product_groups', 'comparisons', 'brands'].includes(table)) return;
   const columns = Object.keys(patch ?? {}).filter((k) => JSON.stringify(patch[k]) !== JSON.stringify(row[k]));
   if (action === 'update' && !columns.length) return;
   db.change_log.push({ id: nextId++, table_name: table, row_id: String(row.id), label: row.name, action, changed_columns: columns, before: structuredClone(row), after: patch ? Object.fromEntries(columns.map((k) => [k, patch[k]])) : null, changed_by_name: 'Demo Admin', changed_at: new Date().toISOString() });
@@ -73,6 +83,7 @@ class Query {
       data = [this.payload];
     } else if (this.op === 'insert') {
       const row = { id: ['comparisons', 'shares'].includes(this.table) ? crypto.randomUUID() : nextId++, created_at: new Date().toISOString(), expires_at: '2027-03-28T00:00:00Z', ...this.payload };
+      if (this.table === 'products') link(row);
       rows.push(row);
       // Kept in this tab, so the link for a customer can be opened in mock mode too.
       if (this.table === 'shares') sessionStorage.setItem('mockShares', JSON.stringify({ ...JSON.parse(sessionStorage.getItem('mockShares') ?? '{}'), [row.id]: row.content }));
@@ -81,6 +92,8 @@ class Query {
       const hit = rows.filter((r) => this.filters.every((f) => f(r)));
       if (this.op !== 'select') hit.forEach((r) => logChange(this.table, r, this.op, this.payload));
       if (this.op === 'update') hit.forEach((r) => Object.assign(r, this.payload));
+      if (this.op === 'update' && this.table === 'products') hit.forEach(link);
+      if (this.op === 'update' && this.table === 'brands' && this.payload.name) db.products.forEach((p) => p.brand_id === hit[0]?.id && (p.brand = this.payload.name));
       if (this.op === 'delete') db[this.table] = rows.filter((r) => !hit.includes(r));
       data = this.desc ? [...hit].reverse() : hit;
     }
@@ -158,6 +171,8 @@ export function createClient() {
       invoke: async (name, { body } = {}) =>
         name === 'read-page' && /\.xml$/.test(body.url)
           ? { data: { url: body.url, sitemap: { entries: (globalThis.mockSitemap ?? [{ url: 'https://giordanoglobal.com/products/transport/piedmont-coop/', lastmod: '2026-12-30', image: 'https://giordanoglobal.com/a.webp' }, { url: 'https://giordanoglobal.com/products/transport/new-crate/', lastmod: '2026-12-20', image: null }]).filter((e) => e.url.startsWith(body.starts_with)) } }, error: null }
+          : name === 'research' && body.action === 'logo'
+          ? { data: { url: 'img/brands/bypc.webp' }, error: null }
           : name === 'research' && body.action === 'search_start'
           ? { data: { job: searchJob(body) }, error: null }
           : name === 'research' && body.action === 'translate'

@@ -43,6 +43,9 @@ const suggestionLine = (s) => ({
 });
 const companyLine = (c) => ({
   company: c.name,
+  brand_id: c.brand?.id ?? null,
+  logo: c.brand?.logo ?? null,
+  website: c.brand?.website || null,
   countries: c.countries,
   products: c.products.map((p) => ({ id: p.id, name: p.name })),
   usps: c.usps.map((u) => u.usp),

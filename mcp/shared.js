@@ -82,15 +82,15 @@ export const show = async (db, d) => {
   const [products, groups] = await Promise.all([loadProducts(db), loadGroups(db)]);
   return withComparison(products, d, table, groups);
 };
-/** Photo address in our own storage: { image, warning }. A photo that fails never blocks the product. */
-export async function photo(ctx, url) {
+/** Address in our own storage: { image, warning }. A photo or logo that fails never blocks the rest. */
+export async function photo(ctx, url, action = 'image') {
   if (!url) return { image: null };
   if (url.includes('.supabase.co/storage/')) return { image: url };
   try {
-    return { image: (await ctx.call('research', { action: 'image', url: https(url) })).url };
+    return { image: (await ctx.call('research', { action, url: https(url) })).url };
   } catch (err) {
     if (!(err instanceof ToolError)) throw err;
-    return { image: null, warning: `The photo was not saved: ${err.message}. The rest was. Try another address with update_product.` };
+    return { image: null, warning: `The ${action === 'logo' ? 'logo' : 'photo'} was not saved: ${err.message}. The rest was. Try another address with ${action === 'logo' ? 'save_brand' : 'update_product'}.` };
   }
 }
 

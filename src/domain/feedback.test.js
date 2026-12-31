@@ -94,3 +94,13 @@ test('customer page: several competitors, anonymous, translated', () => {
   const nl = translateContent(c, 'nl', Object.fromEntries(textsOf(c).map((t) => [t, `NL ${t}`])));
   assert.ok(nl.labels.detail === 'NL Detail' && nl.rivals[1].points[0].title.startsWith('NL ') && nl.rivals[1].name === 'Kuhl STK-30');
 });
+
+test('logos of competitors: hidden by default, and never without a name', () => {
+  const own = by('Standard Tray');
+  const rival = { ...by('STK-30'), brandId: 7 };
+  state.brands = [{ id: 7, name: 'Kuhl', logo: 'img/kuhl.png' }];
+  const logo = (options) => C.shareSet(own, [rival], null, options).rivals[0].logo;
+  assert.deepEqual([logo({}), logo({ showLogos: true }), logo({ showLogos: true, showNames: false })], [null, 'img/kuhl.png', null]);
+  assert.equal(C.brandOf(own), null);
+  state.brands = [];
+});

@@ -6,7 +6,7 @@ import { updateProduct } from '../data/api.js';
 import { FIELDS } from '../domain/attributes.js';
 import * as C from '../domain/compare.js';
 import { view, href, render, run } from './shell.js';
-import { pic, sourceLink, claimText, knownText, back, specFields, readSpecs, errorText, ownOptions } from './common.js';
+import { brandMark, hasLogo, pic, sourceLink, claimText, knownText, back, specFields, readSpecs, errorText, ownOptions } from './common.js';
 import { companyProfiles, companyByName } from '../domain/companies.js';
 import { removeProduct, versions, typedSources } from './products.js';
 import { canRead, readPages } from './reading.js';
@@ -32,14 +32,15 @@ function result() {
 
 const against = (c) => (c.against.length > 3 ? `${c.against.slice(0, 2).map((p) => p.name).join(', ')} and ${c.against.length - 2} more` : c.against.map((p) => p.name).join(', ')) || 'none of our products yet';
 const companyRow = (c) =>
-  `<div class="rv"><span>${pic(c.products.find((p) => p.image) ?? c.products[0])}</span><div><h4><a href="${href('company', c.name)}">${esc(c.name)}</a></h4><p class="muted small">${c.products.length > 1 ? `${c.products.length} products: ` : ''}${esc(c.products.map((p) => p.name).join(', '))}</p></div><p class="small cl"><b style="font-weight:600">Claims:</b> ${esc(claimText({ usps: c.usps.map((u) => u.usp) }))}<br><span class="muted">Competes with ${esc(against(c))}</span></p><a class="txt ac" href="${href('company', c.name)}">View</a></div>`;
+  `<div class="rv"><span>${pic(c.products.find((p) => p.image) ?? c.products[0])}</span><div>${hasLogo(c.products[0]) ? brandMark(c.products[0], 'small') : ''}<h4><a href="${href('company', c.name)}">${esc(c.name)}</a></h4><p class="muted small">${c.products.length > 1 ? `${c.products.length} products: ` : ''}${esc(c.products.map((p) => p.name).join(', '))}</p></div><p class="small cl"><b style="font-weight:600">Claims:</b> ${esc(claimText({ usps: c.usps.map((u) => u.usp) }))}<br><span class="muted">Competes with ${esc(against(c))}</span></p><a class="txt ac" href="${href('company', c.name)}">View</a></div>`;
 
 /** One company: all its products, what it claims and what we can say about it. */
 view('company', (name) => {
   const c = companyByName(state.products, name);
   if (!c) return null;
-  const site = c.products.map((p) => p.url).find(Boolean);
-  return `<div class="page">${back('#/competitors', 'All competitors')}<h1 style="margin-top:8px">${esc(c.name)}</h1><p class="muted" style="margin-top:10px;font-size:17px">${esc(c.countries.join(', ') || 'Country not stated')}. ${C.count(c.products.length, 'product')}.${site ? ` Source: ${sourceLink({ url: site })}` : ''}</p>
+  const b = c.brand;
+  const site = b?.website || c.products.map((p) => p.url).find(Boolean);
+  return `<div class="page">${back('#/competitors', 'All competitors')}<div class="head" style="margin:8px 0 0"><div>${b?.logo ? brandMark(c.products[0], 'big') : ''}<h1>${esc(c.name)}</h1></div>${b && canEdit() ? `<a class="btn" href="${href('brand', b.id)}">${b.logo ? 'Change logo and details' : 'Add logo and details'}</a>` : ''}</div><p class="muted" style="margin-top:10px;font-size:17px">${esc(c.countries.join(', ') || 'Country not stated')}. ${C.count(c.products.length, 'product')}.${site ? ` ${b?.website ? 'Website' : 'Source'}: ${sourceLink({ url: site })}` : ''}</p>
 <section class="s" style="padding-top:36px"><h2>Products</h2>${c.products.map((p) => `<div class="rv"><span>${pic(p)}</span><div><h4><a href="${href('competitor', p.id)}">${esc(p.name)}</a></h4><p class="muted small">${esc(C.groupOf(p).name)}${p.status === 'active' ? '' : ', no longer available'}</p></div><p class="small cl">${esc(p.description || 'No description yet.')}<br><span class="muted">${knownText(p)}</span></p><a class="txt ac" href="${href('competitor', p.id)}">Details</a></div>`).join('')}${canEdit() ? `<a class="txt" style="margin-top:10px" href="${href('add', 'competitor', c.against[0]?.id ?? '', '')}">Add another product</a>` : ''}</section>
 <section class="s"><h2>What they claim</h2>${c.usps.length ? c.usps.map((u) => `<div class="line" style="padding:12px 0"><div><b style="font-weight:600">${esc(u.usp)}</b></div><span class="muted small">${c.products.length > 1 ? esc(u.products.map((p) => p.name).join(', ')) : ''}</span></div>`).join('') : '<p class="muted" style="margin-top:8px">No USPs found on their pages.</p>'}</section>
 <section class="s"><h2>Against our products</h2>${

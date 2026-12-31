@@ -10,7 +10,7 @@ import { orderLoad, contents, canCalculate } from '../domain/load.js';
 import { sourceOf, setSource, STATUS, today } from '../domain/sources.js';
 import * as C from '../domain/compare.js';
 import { view, href, render, run, nav } from './shell.js';
-import { chosen, sourceButton, pic, sourceLink, claimText, knownText, back, specFields, readSpecs, claimChecks, readClaims, lines, errorText, adminNote, problem } from './common.js';
+import { brandMark, hasLogo, chosen, sourceButton, pic, sourceLink, claimText, knownText, back, specFields, readSpecs, claimChecks, readClaims, lines, errorText, adminNote, problem } from './common.js';
 import { savedItem } from './comparisons.js';
 
 // The library: groups on the left, search on top. Without a choice every group shows
@@ -22,7 +22,7 @@ const ours = () => ownProducts().filter((p) => (find.gap === 'discontinued' ? p.
 function card(p) {
   const n = C.companies(C.rivals(p)).length;
   const lands = C.countries(C.rivals(p)).length;
-  return `<a class="pc" href="${href('product', p.id, n ? 'competitors' : 'details')}"><span class="ph">${pic(p)}</span><span class="tx"><b>${esc(p.name)}</b><span class="muted small two">${esc((p.description || 'No description yet.').split(/(?<=\.) /)[0])}</span><span class="n ${n ? '' : 'muted'}">${n ? `${C.count(n, 'competitor')}${lands ? ` in ${C.count(lands, 'country')}` : ''}` : 'No competitors yet'}</span></span></a>`;
+  return `<a class="pc" href="${href('product', p.id, n ? 'competitors' : 'details')}"><span class="ph">${pic(p)}</span><span class="tx"><span class="between"><b>${esc(p.name)}</b>${brandMark(p, 'small')}</span><span class="muted small two">${esc((p.description || 'No description yet.').split(/(?<=\.) /)[0])}</span><span class="n ${n ? '' : 'muted'}">${n ? `${C.count(n, 'competitor')}${lands ? ` in ${C.count(lands, 'country')}` : ''}` : 'No competitors yet'}</span></span></a>`;
 }
 
 function shelf(groupId) {
@@ -47,12 +47,13 @@ function library(id) {
   const count = (g) => ours().filter((p) => !g || p.groupId === g).length;
   const waiting = state.suggestions.filter((x) => x.status === 'new').length;
   const recent = state.comparisons.slice(0, 2);
+  const ownBrand = state.brands.find((b) => b.own);
   const links = [{ id: 0, name: 'All products' }, ...state.groups];
   return `<div class="page"><div class="head"><div><h1>${group ? esc(group.name) : 'Start with our product'}</h1>${group ? '' : '<p class="muted" style="margin-top:12px;font-size:17px;max-width:40em">Choose a product. You see every competitor, what they claim and where we are stronger.</p>'}</div>${isAdmin() ? '<a class="btn" href="#/add/product">Add our product</a>' : ''}</div>
 ${waiting ? `<div class="note" style="margin:0 0 26px"><span><b>${C.count(waiting, 'company')} found by AI.</b> Decide who is a real competitor.</span><a class="txt" href="#/found">Review</a></div>` : ''}
 <div class="lib"><div class="side1"><nav class="cats" aria-label="Product groups">${links.map((g) => `<a href="${g.id ? href('products', g.id) : '#/'}" class="${g.id === groupId ? 'on' : ''}" ${g.id === groupId ? 'aria-current="page"' : ''}><span>${esc(g.name)}</span><span class="num">${count(g.id)}</span></a>`).join('')}</nav>
 <label class="catsel">Product group<select class="in" ${onChange('goGroup')}>${links.map((g) => `<option value="${g.id}" ${g.id === groupId ? 'selected' : ''}>${esc(g.name)} (${count(g.id)})</option>`).join('')}</select></label>
-<div class="tools"><a class="txt small" href="#/gaps">What is missing</a>${isAdmin() ? '<a class="txt small" href="#/website">Compare with our website</a>' : ''}<a class="txt small" href="#/history">History of changes</a><a class="txt small" href="#/groups">Product groups</a>${!groupId || groupId === 1 ? '<a class="txt small" href="#/need">Which egg tray fits?</a>' : ''}</div></div>
+<div class="tools"><a class="txt small" href="#/gaps">What is missing</a>${isAdmin() ? `<a class="txt small" href="#/website">Compare with our website</a>${ownBrand ? `<a class="txt small" href="${href('brand', ownBrand.id)}">Our logo and brand</a>` : ''}` : ''}<a class="txt small" href="#/history">History of changes</a><a class="txt small" href="#/groups">Product groups</a>${!groupId || groupId === 1 ? '<a class="txt small" href="#/need">Which egg tray fits?</a>' : ''}</div></div>
 <div><div class="filt two1"><input class="in" type="search" value="${esc(find.q)}" aria-label="Search our products" placeholder="Search a name, code or material" ${onInput('findOwn', groupId)}><select class="in" aria-label="Show" ${onChange('gapOwn', groupId)}><option value="">All products</option>${Object.entries({ ...Object.fromEntries(Object.entries(KINDS).map(([k, [t]]) => [k, t])), discontinued: 'No longer available' })
     .map(([k, t]) => `<option value="${k}" ${find.gap === k ? 'selected' : ''}>${t}</option>`)
     .join('')}</select></div><div id="shelf" style="margin-top:18px">${shelf(groupId)}</div></div></div>
@@ -135,7 +136,7 @@ export const searchFields = (p, edit) =>
   `<label>How is the product applied?<small>One per line</small><textarea class="in" name="applications" rows="5" ${edit ? '' : 'readonly'}>${esc(p.applications.join('\n'))}</textarea></label><label>Search words<small>One per line. We translate them per country</small><textarea class="in" name="keywords" rows="5" ${edit ? '' : 'readonly'}>${esc(p.keywords.join('\n'))}</textarea></label>`;
 
 export const rivalRow = (r) =>
-  `<div class="rv"><span>${pic(r)}</span><div><h4><a href="${href('competitor', r.id)}">${esc(r.brand)}</a></h4><p class="muted small">${esc(r.name)}</p></div><p class="small cl"><b style="font-weight:600">Claims:</b> ${esc(claimText(r))}<br><span class="muted">${knownText(r)}. Source: ${sourceLink(r)}</span></p><button class="txt ac" ${act('against', r.id)}>Selling points</button></div>`;
+  `<div class="rv"><span>${pic(r)}</span><div>${hasLogo(r) ? brandMark(r, 'small') : ''}<h4><a href="${href('competitor', r.id)}">${esc(r.brand)}</a></h4><p class="muted small">${esc(r.name)}</p></div><p class="small cl"><b style="font-weight:600">Claims:</b> ${esc(claimText(r))}<br><span class="muted">${knownText(r)}. Source: ${sourceLink(r)}</span></p><button class="txt ac" ${act('against', r.id)}>Selling points</button></div>`;
 
 export const countryList = (list) =>
   C.byCountry(list)
@@ -191,7 +192,7 @@ function compare(p, list) {
 <div class="tw" tabindex="0" role="region" aria-label="Comparison table, scroll sideways"><table><thead><tr><th>Product</th>${attrs.map((a) => `<th>${esc(a.name)}</th>`).join('')}</tr></thead><tbody>${(p.variants.length ? p.variants.map((_, i) => C.asVariant(p, i)) : [p]).map((x, i) => `<tr class="us0"><th scope="row">${esc(x.name)}<small>Giordano</small></th>${attrs.map((a) => `<td>${esc(C.value(x, a) || 'Not known')}${i ? '' : doubt(p, a.attr)}</td>`).join('')}</tr>`).join('')}${list
     .map(
       (r) =>
-        `<tr><th scope="row"><a class="txt" style="min-height:0" href="${href('compare', p.id, r.id)}">${esc(r.brand)}</a><small>${esc(r.name)}<br>${esc(r.country || 'Country not stated')}</small></th>${attrs
+        `<tr><th scope="row">${hasLogo(r) ? brandMark(r, 'small') : ''}<a class="txt" style="min-height:0" href="${href('compare', p.id, r.id)}">${esc(r.brand)}</a><small>${esc(r.name)}<br>${esc(r.country || 'Country not stated')}</small></th>${attrs
           .map((a) => {
             const j = C.judge(a, p, r);
             const v = C.value(r, a);

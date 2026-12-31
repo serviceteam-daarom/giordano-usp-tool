@@ -13,8 +13,9 @@ export function companyProfiles(products) {
       for (const p of list) for (const u of p.usps) usps.set(key(u), { usp: usps.get(key(u))?.usp ?? u, products: [...(usps.get(key(u))?.products ?? []), p] });
       return {
         name: list[0].brand,
+        brand: C.brandOf(list[0]),
         products: list,
-        countries: C.countries(list),
+        countries: C.countries(list).length ? C.countries(list) : [C.brandOf(list[0])?.country].filter(Boolean),
         usps: [...usps.values()].sort((a, b) => b.products.length - a.products.length),
         against: [...new Map(list.flatMap((p) => C.ownFor(p)).map((p) => [p.id, p])).values()],
       };

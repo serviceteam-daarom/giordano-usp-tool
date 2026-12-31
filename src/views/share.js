@@ -9,9 +9,9 @@ import { createShare, shareUrl, loadShare, research } from '../data/api.js';
 import * as C from '../domain/compare.js';
 import { LABELS, LANGUAGES, RTL, textsOf, fixedTerms, translateContent, translationProblem } from '../domain/translate.js';
 import { view, href, route, run } from './shell.js';
-import { back, chosen, errorText, problem } from './common.js';
+import { back, chosen, errorText, problem, hasLogo } from './common.js';
 
-let O = { key: '', skip: [], showNames: true, table: true, message: '', language: 'en', done: null };
+let O = { key: '', skip: [], showNames: true, showLogos: false, table: true, message: '', language: 'en', done: null };
 /** The choices made for this pair, also used for the email text. */
 export const shareOptions = (own, rival) => ({ skip: O.skip.filter((k) => O.key.startsWith(`${own}/`) && k.startsWith(`${rival}:`)).map((k) => k.split(':').slice(1).join(':')), showName: O.showNames, message: O.message });
 
@@ -35,7 +35,7 @@ export function paper(old) {
   const many = c.rivals.length > 1;
   const points = (r) => (r.points ?? []).map((p) => `<li><b>${esc(p.title)}</b><p class="muted">${esc(p.why)}</p></li>`).join('');
   const language = /^[a-z]{2}$/.test(c.language ?? '') ? c.language : 'en';
-  return `<div class="paper" lang="${language}" ${RTL.includes(language) ? 'dir="rtl"' : ''}><img src="${esc(assetUrl('img/brands/giordano.png'))}" alt="Giordano" style="width:74px;margin-bottom:22px"><h2>${esc(c.own?.name)} ${esc(t.compared)} ${esc(c.rivals.map((r) => r.name).join(', '))}</h2>${c.message ? `<p style="margin-top:12px;white-space:pre-line">${esc(c.message)}</p>` : ''}<div class="pp" style="--n:${c.rivals.length + 1}"><div>${image(c.own)}${esc(c.own?.name)}</div>${c.rivals.map((r) => `<div>${image(r)}${esc(r.name)}</div>`).join('')}</div>${
+  return `<div class="paper" lang="${language}" ${RTL.includes(language) ? 'dir="rtl"' : ''}><img src="${esc(assetUrl('img/brands/giordano.png'))}" alt="Giordano" style="width:74px;margin-bottom:22px"><h2>${esc(c.own?.name)} ${esc(t.compared)} ${esc(c.rivals.map((r) => r.name).join(', '))}</h2>${c.message ? `<p style="margin-top:12px;white-space:pre-line">${esc(c.message)}</p>` : ''}<div class="pp" style="--n:${c.rivals.length + 1}"><div>${image(c.own)}${esc(c.own?.name)}</div>${c.rivals.map((r) => `<div>${image(r)}${r.logo ? `<span class="blogo"><img alt="" src="${esc(assetUrl(r.logo))}"></span>` : ''}${esc(r.name)}</div>`).join('')}</div>${
     c.rivals.filter((r) => r.points?.length).map((r) => `${many ? `<h3 style="margin:26px 0 8px">${esc(t.against)} ${esc(r.name)}</h3>` : ''}<ul>${points(r)}</ul>`).join('') || '<ul><li>Choose at least one point.</li></ul>'
   }${c.rows?.length ? `<div class="ptable"><table><thead><tr><th>${esc(t.detail)}</th><th>${esc(c.own?.name)}</th>${c.rivals.map((r) => `<th>${esc(r.name)}</th>`).join('')}</tr></thead><tbody>${c.rows.map((r) => `<tr><th scope="row">${esc(r.name)}</th><td><b>${esc(r.own)}</b></td>${r.rivals.map((v) => `<td class="${v ? '' : 'un'}">${esc(v || t.unknown)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : ''}<p class="muted small" style="margin-top:18px">${esc(t.based)}${c.sources?.length ? `: ${esc([...new Set(c.sources.map(host).filter(Boolean))].join(', '))}` : ''}, ${esc(language === 'en' ? month(c.date) : String(c.date).slice(0, 7))}.</p></div>`;
 }
@@ -73,10 +73,10 @@ view('share', (a, b, saved) => {
   const { own, rivals, d } = pair();
   if (!own?.own || !rivals.length) return null;
   const key = `${a}/${b}/${saved ?? ''}`;
-  if (O.key !== key) O = { key, skip: [], showNames: true, table: true, message: '', language: 'en', done: null };
+  if (O.key !== key) O = { key, skip: [], showNames: true, showLogos: false, table: true, message: '', language: 'en', done: null };
   return `<div class="page">${back(d ? href('comparison', d.id) : href('compare', own.id, b), 'Back to selling points')}<div class="shr" style="margin-top:12px"><div class="noprint"><h1>Share with customer</h1><p class="muted" style="margin:12px 0 24px">Choose what your customer sees. Your replies to objections always stay out.</p>
 ${rivals.map((r) => `${rivals.length > 1 ? `<h3 style="margin:18px 0 8px">Against ${esc(r.brand)}</h3>` : ''}${C.sellingPoints(chosen(own), chosen(r), d).map((p) => `<label class="chk"><input type="checkbox" ${O.skip.includes(`${r.id}:${p.key}`) ? '' : 'checked'} ${onChange('sharePoint', `${r.id}:${p.key}`)}>${esc(p.title)}</label>`).join('') || '<p class="muted">No selling points yet.</p>'}`).join('')}
-<h3 style="margin:24px 0 8px">What else</h3><label class="chk"><input type="checkbox" ${O.table ? 'checked' : ''} ${onChange('shareOption', 'table')}><span>Table with specifications<small>Also where they are stronger</small></span></label><label class="chk" style="border-bottom:1px solid var(--line)"><input type="checkbox" ${O.showNames ? 'checked' : ''} ${onChange('shareOption', 'showNames')}>Names of the competitors</label>
+<h3 style="margin:24px 0 8px">What else</h3><label class="chk"><input type="checkbox" ${O.table ? 'checked' : ''} ${onChange('shareOption', 'table')}><span>Table with specifications<small>Also where they are stronger</small></span></label><label class="chk"><input type="checkbox" ${O.showNames ? 'checked' : ''} ${onChange('shareOption', 'showNames')}>Names of the competitors</label><label class="chk" style="border-bottom:1px solid var(--line)"><input type="checkbox" id="logos" ${O.showLogos && O.showNames ? 'checked' : ''} ${O.showNames ? '' : 'disabled'} ${onChange('shareOption', 'showLogos')}><span>Logos of the competitors<small>${rivals.some(hasLogo) ? 'Only together with the names' : 'No logos saved for these competitors yet'}</small></span></label>
 <label style="display:block;margin:22px 0">Personal message, optional<textarea class="in" rows="3" maxlength="1000" placeholder="For example: as discussed at the fair" ${onInput('shareMessage')}>${esc(O.message)}</textarea></label>
 <label style="display:block;margin:0 0 12px">Language<select class="in" ${onChange('shareLanguage')}>${Object.entries(LANGUAGES).map(([k, t]) => `<option value="${k}" ${O.language === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label><div id="lang" style="margin-bottom:22px">${languageHelp()}</div>
 <div class="stack" style="gap:12px">${canEdit() ? `<button class="primary" ${act('shareLink')}>Create link</button>` : ''}<button class="btn" ${act('print')}>Print or save as PDF</button><button class="btn" ${act('sharePptx')}>Download presentation</button>${rivals.length === 1 && O.language === 'en' ? `<button class="txt" style="justify-content:center" ${act('shareMail')}>Copy as email</button>` : ''}</div><p class="muted small" style="margin-top:14px">Anyone with the link can open it, without an account. It works for 90 days. Under Comparisons you see if it was opened, and you can stop it.</p></div>
@@ -111,6 +111,11 @@ export function initShare() {
     },
     shareOption: (el, key) => {
       O[key] = el.checked;
+      if (key === 'showNames') {
+        // No logo without a name: a logo gives the name away.
+        if (!el.checked) O.showLogos = false;
+        Object.assign($('#logos'), { disabled: !el.checked, checked: O.showLogos });
+      }
       show();
     },
     shareMessage: (el) => {

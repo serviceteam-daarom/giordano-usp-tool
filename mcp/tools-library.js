@@ -2,9 +2,9 @@
 // and links for customers.
 import { obj, str, int, bool, list } from './schema.js';
 import { ToolError } from './protocol.js';
-import { check, loadProducts, getComparison, productLine, withLibrary } from './workspace.js';
-import { PRODUCT_ID, COMPARISON_ID, PRODUCT_FIELDS, VARIANT, photo, newProductRow, productPatch, sameUrl, variant } from './shared.js';
-import { shareFromRow, changeFromRow } from '../src/domain/rows.js';
+import { check, loadBrands, loadProducts, getComparison, productLine, withLibrary } from './workspace.js';
+import { PRODUCT_ID, COMPARISON_ID, PRODUCT_FIELDS, URL_FIELD, VARIANT, changed, https, photo, newProductRow, productPatch, sameUrl, variant } from './shared.js';
+import { brandFromRow, shareFromRow, changeFromRow } from '../src/domain/rows.js';
 import { gaps, KINDS } from '../src/domain/gaps.js';
 import { compareWithSite, SITE, SITEMAPS } from '../src/domain/sync.js';
 import { orderLoad } from '../src/domain/load.js';
@@ -32,6 +32,7 @@ const SHARE_INPUT = {
   competitor_ids: list(int('Competitor product id', { minimum: 1 }), 'Together with product_id', { minItems: 1, maxItems: 4 }),
   variant: VARIANT('our product'),
   show_competitor_names: bool('Show the names of the competitors. Default true.'),
+  show_competitor_logos: bool('Show the logos of the competitors. Default false. Only works together with their names. Ask the user before you turn this on.'),
   show_table: bool('Show the table with specifications, also where a competitor is stronger. Default true.'),
   message: str('Personal message to the customer, in English', { maxLength: 1000 }),
   leave_out: list(obj({ competitor_id: int('Competitor product id', { minimum: 1 }), key: str('Key of the selling point, from get_sales_brief', { maxLength: 75 }) }, ['competitor_id', 'key']), 'Selling points to leave out', { maxItems: 12 }),
@@ -48,13 +49,73 @@ async function shared(a, db) {
     const rivals = all.filter((p) => !p.own);
     if (!base || !rivals.length) throw new ToolError('This needs one Giordano product and at least one competitor.');
     const own = variant(base, a.variant);
-    const content = C.shareSet(own, rivals, d, { skip: (a.leave_out ?? []).map((x) => `${x.competitor_id}:${x.key}`), showNames: a.show_competitor_names ?? true, message: a.message ?? '', table: a.show_table ?? true });
+    const content = C.shareSet(own, rivals, d, { skip: (a.leave_out ?? []).map((x) => `${x.competitor_id}:${x.key}`), showNames: a.show_competitor_names ?? true, showLogos: a.show_competitor_logos ?? false, message: a.message ?? '', table: a.show_table ?? true });
     if (!content.rivals.some((r) => r.points.length)) throw new ToolError('There is no selling point to share yet. Fill in more details of the products.');
     return { title: `${own.name} against ${C.companies(rivals).map((r) => r.brand).join(', ')}`.slice(0, 160), content, fixed: fixedTerms(C.groupOf(own), content) };
   });
 }
 
+const brandLine = (b, appUrl, products) => ({ id: b.id, name: b.name, logo: b.logo ? new URL(b.logo, appUrl).href : null, website: b.website || null, country: b.country || null, giordano_brand: b.own, ...(products === undefined ? {} : { products }) });
+
 export const LIBRARY_TOOLS = [
+  {
+    name: 'list_brands',
+    title: 'List brands',
+    role: 'viewer',
+    kind: 'read',
+    description: 'All brands with their logo, website, country and number of products. Every product belongs to one brand. Competitor companies with their products and claims: list_companies.',
+    input: obj({ search: str('Part of the name', { maxLength: 45 }), without_logo: bool('Only brands that have no logo yet') }),
+    async run({ search, without_logo }, { db, appUrl }) {
+      const [brands, products] = await Promise.all([loadBrands(db), loadProducts(db)]);
+      const q = search?.trim().toLowerCase();
+      const hits = brands.filter((b) => (!q || b.name.toLowerCase().includes(q)) && (!without_logo || !b.logo));
+      return { count: hits.length, brands: hits.map((b) => brandLine(b, appUrl, products.filter((p) => p.brandId === b.id).length)) };
+    },
+  },
+  {
+    name: 'save_brand',
+    title: 'Save brand',
+    role: 'editor',
+    kind: 'write',
+    web: true,
+    description:
+      "Adds a brand, or changes the brand with this name. Only the fields you pass change. To rename a brand pass brand_id with the new name: it changes on all its products. The logo is copied into Tray Studio; an SVG is cleaned first. When the logo fails the rest is still saved, with a warning. Take the logo from the brand's own website. Giordano's own brand can only be changed by an admin.",
+    input: obj(
+      {
+        name: str('Name of the brand or company', { minLength: 1, maxLength: 45 }),
+        brand_id: int('Only to rename: the brand to change, from list_brands', { minimum: 1 }),
+        logo_url: str('Address of the logo, https. PNG, WebP or SVG up to 512 kB. Empty text removes the logo.', { maxLength: 1000 }),
+        website: URL_FIELD('Website of the brand, https. Empty text removes it.'),
+        country: str('Country of the brand, English name. Empty text removes it.', { maxLength: 60 }),
+      },
+      ['name'],
+    ),
+    async run(a, ctx) {
+      const { db } = ctx;
+      const name = a.name.trim();
+      const brands = await loadBrands(db);
+      const same = brands.find((b) => b.name.trim().toLowerCase() === name.toLowerCase());
+      const old = a.brand_id ? brands.find((b) => b.id === a.brand_id) : same;
+      if (a.brand_id && !old) throw new ToolError('No brand with this id. Use list_brands.');
+      if (same && old && same.id !== old.id) throw new ToolError(`There is already a brand called ${same.name}, with id ${same.id}.`);
+      if (old?.own && ctx.role !== 'admin') throw new ToolError("Giordano's own brand can only be changed by an admin.");
+      const patch = {};
+      if (!old || (a.brand_id && old.name !== name)) patch.name = name;
+      if (a.website !== undefined) patch.website = a.website ? https(a.website) : null;
+      if (a.country !== undefined) patch.country = a.country.trim() || null;
+      let warning;
+      if (a.logo_url === '') patch.logo_path = null;
+      else if (a.logo_url) {
+        const saved = await photo(ctx, a.logo_url, 'logo');
+        warning = saved.warning;
+        if (saved.image) patch.logo_path = saved.image;
+      }
+      if (!Object.keys(patch).length) throw new ToolError(warning?.replace(' The rest was.', '') ?? `Nothing to change: ${old.name} already exists. Pass a logo, website or country.`);
+      const t = db.from('brands');
+      const brand = brandFromRow(changed(check(await (old ? t.update(patch).eq('id', old.id) : t.insert(patch)).select()), 'brand'));
+      return { [old ? 'changed' : 'created']: brandLine(brand, ctx.appUrl), ...(warning ? { warning } : {}) };
+    },
+  },
   {
     name: 'import_products',
     title: 'Import products',
@@ -165,18 +226,18 @@ export const LIBRARY_TOOLS = [
     title: 'History of changes',
     role: 'viewer',
     kind: 'read',
-    description: 'Who changed, added or deleted what in products, product groups and comparisons, newest first. Every change has a change_id with which restore_version goes back to just before it.',
-    input: obj({ product_id: PRODUCT_ID, comparison_id: COMPARISON_ID, product_group_id: int('Product group id', { minimum: 1 }), limit: int('Default 30', { minimum: 1, maximum: 100 }) }),
-    async run({ product_id, comparison_id, product_group_id, limit = 30 }, { db }) {
+    description: 'Who changed, added or deleted what in products, brands, product groups and comparisons, newest first. Every change has a change_id with which restore_version goes back to just before it.',
+    input: obj({ product_id: PRODUCT_ID, comparison_id: COMPARISON_ID, product_group_id: int('Product group id', { minimum: 1 }), brand_id: int('Brand id', { minimum: 1 }), limit: int('Default 30', { minimum: 1, maximum: 100 }) }),
+    async run({ product_id, comparison_id, product_group_id, brand_id, limit = 30 }, { db }) {
       let query = db.from('change_log').select('*').order('id', { ascending: false }).limit(limit);
-      const [table, id] = product_id ? ['products', product_id] : comparison_id ? ['comparisons', comparison_id] : product_group_id ? ['product_groups', product_group_id] : [];
+      const [table, id] = product_id ? ['products', product_id] : comparison_id ? ['comparisons', comparison_id] : product_group_id ? ['product_groups', product_group_id] : brand_id ? ['brands', brand_id] : [];
       if (table) query = query.eq('table_name', table).eq('row_id', String(id));
       return {
         changes: check(await query)
           .map(changeFromRow)
           .map((c) => ({
             change_id: c.id,
-            what: `${{ products: 'product', product_groups: 'product group', comparisons: 'comparison' }[c.table]} ${c.label}`,
+            what: `${{ products: 'product', product_groups: 'product group', comparisons: 'comparison', brands: 'brand' }[c.table]} ${c.label}`,
             id: c.rowId,
             action: c.action,
             by: c.by || 'the system',

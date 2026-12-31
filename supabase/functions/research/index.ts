@@ -1,5 +1,6 @@
-// Self-contained so it can also be pasted into the Supabase dashboard editor.
+// Two files: this one and svg.js. Both can also be pasted into the Supabase dashboard editor.
 import { createClient, type SupabaseClient } from 'jsr:@supabase/supabase-js@2';
+import { cleanSvg } from './svg.js';
 
 // CORS is limited to the origins in ALLOWED_ORIGINS (comma separated),
 // for example: https://serviceteam-daarom.github.io,http://localhost:5173
@@ -272,30 +273,30 @@ function imageType(b: Uint8Array): [string, string] | null {
   return text.startsWith('RIFF') && text.endsWith('WEBP') ? ['webp', 'image/webp'] : null;
 }
 
-/** Copies a photo into our own storage, so it stays available. */
-async function copyImage(src: unknown): Promise<string> {
-  if (typeof src !== 'string' || src.length > 1000) throw new Problem('Use a full https:// address for the photo');
+/** Downloads a photo or logo from a public address, up to `max` bytes. */
+async function download(src: unknown, what: string, max: number, accept: string): Promise<Uint8Array> {
+  if (typeof src !== 'string' || src.length > 1000) throw new Problem(`Use a full https:// address for the ${what}`);
   let url = await safeUrl(src, 1000);
-  if (!url) throw new Problem('Use a public https address for the photo');
+  if (!url) throw new Problem(`Use a public https address for the ${what}`);
   let res: Response | null = null;
   try {
     for (let hop = 0; hop <= 3; hop++) {
       res = await fetch(url, {
         redirect: 'manual',
         signal: AbortSignal.timeout(12000),
-        headers: { Accept: 'image/webp,image/png,image/jpeg', 'User-Agent': 'TrayStudio/1.0 (+product comparison)' },
+        headers: { Accept: accept, 'User-Agent': 'TrayStudio/1.0 (+product comparison)' },
       });
       const next: string | null = res.status >= 300 && res.status < 400 ? res.headers.get('location') : null;
       if (!next) break;
       await res.body?.cancel();
       url = await safeUrl(new URL(next, url).href, 1000);
-      if (!url) throw new Problem('The photo redirects to an address that is not allowed');
+      if (!url) throw new Problem(`The ${what} redirects to an address that is not allowed`);
     }
   } catch (err) {
     if (err instanceof Problem) throw err;
-    throw new Problem('The website of the photo did not respond', 502);
+    throw new Problem(`The website of the ${what} did not respond`, 502);
   }
-  if (!res?.ok || !res.body) throw new Problem(`The website refused the photo (${res?.status ?? 'no answer'})`, 502);
+  if (!res?.ok || !res.body) throw new Problem(`The website refused the ${what} (${res?.status ?? 'no answer'})`, 502);
   const reader = res.body.getReader();
   const chunks: Uint8Array[] = [];
   let size = 0;
@@ -303,9 +304,9 @@ async function copyImage(src: unknown): Promise<string> {
     const { done, value } = await reader.read();
     if (done) break;
     size += value.length;
-    if (size > MAX_IMAGE) {
+    if (size > max) {
       await reader.cancel();
-      throw new Problem('The photo is larger than 2 MB', 413);
+      throw new Problem(`The ${what} is larger than ${max >= 1048576 ? `${max / 1048576} MB` : `${max / 1024} kB`}`, 413);
     }
     chunks.push(value);
   }
@@ -315,13 +316,50 @@ async function copyImage(src: unknown): Promise<string> {
     bytes.set(c, at);
     at += c.length;
   }
+  return bytes;
+}
+
+async function store(bucket: string, bytes: Uint8Array, [ext, type]: [string, string], what: string): Promise<string> {
+  const storage = serviceClient().storage.from(bucket);
+  const path = `${bucket === 'product-images' ? 'web/' : ''}${crypto.randomUUID()}.${ext}`;
+  const { error } = await storage.upload(path, bytes, { contentType: type, upsert: false });
+  if (error) throw new Problem(`The ${what} could not be stored`, 500);
+  return storage.getPublicUrl(path).data.publicUrl;
+}
+
+/** Copies a photo into our own storage, so it stays available. */
+async function copyImage(src: unknown): Promise<string> {
+  const bytes = await download(src, 'photo', MAX_IMAGE, 'image/webp,image/png,image/jpeg');
   const type = imageType(bytes);
   if (!type) throw new Problem('This address is not a JPG, PNG or WebP photo', 415);
-  const storage = serviceClient().storage.from('product-images');
-  const path = `web/${crypto.randomUUID()}.${type[0]}`;
-  const { error } = await storage.upload(path, bytes, { contentType: type[1], upsert: false });
-  if (error) throw new Problem('The photo could not be stored', 500);
-  return storage.getPublicUrl(path).data.publicUrl;
+  return store('product-images', bytes, type, 'photo');
+}
+
+const MAX_LOGO = 512 * 1024;
+
+/** A logo from an address, or a file from someone's computer (base64). An SVG is cleaned first. */
+async function saveLogo(body: Record<string, any>): Promise<string> {
+  let bytes: Uint8Array;
+  if (typeof body.data === 'string') {
+    if (body.data.length > MAX_LOGO * 1.4) throw new Problem('The logo is larger than 512 kB', 413);
+    try {
+      bytes = Uint8Array.from(atob(body.data), (c) => c.charCodeAt(0));
+    } catch {
+      throw new Problem('This file could not be read');
+    }
+    if (bytes.length > MAX_LOGO) throw new Problem('The logo is larger than 512 kB', 413);
+  } else bytes = await download(body.url, 'logo', MAX_LOGO, 'image/svg+xml,image/webp,image/png');
+  const type = imageType(bytes);
+  if (type && type[0] !== 'jpg') return store('brand-logos', bytes, type, 'logo');
+  const text = type ? '' : new TextDecoder().decode(bytes);
+  if (!/<svg[\s>]/i.test(text)) throw new Problem('Use a PNG, WebP or SVG logo', 415);
+  let clean: string;
+  try {
+    clean = cleanSvg(text);
+  } catch (err) {
+    throw new Problem((err as Error).message, 415);
+  }
+  return store('brand-logos', new TextEncoder().encode(clean), ['svg', 'image/svg+xml'], 'logo');
 }
 
 // ---------------------------------------------------------------------------
@@ -528,7 +566,8 @@ Deno.serve(async (req) => {
   }
 
   try {
-    // These two do not need Tavily.
+    // These do not need Tavily.
+    if (body.action === 'logo') return json(req, { url: await saveLogo(body) });
     if (body.action === 'image') return json(req, { url: await copyImage(body.url) });
     if (body.action === 'translate') return json(req, { translations: await translate(body) });
   } catch (err) {

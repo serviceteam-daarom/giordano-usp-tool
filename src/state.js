@@ -4,6 +4,7 @@ export const state = {
   profile: null,
   role: null, // 'viewer' | 'editor' | 'admin'
   products: [],
+  brands: [],
   groups: [],
   searches: [],
   comparisons: [],

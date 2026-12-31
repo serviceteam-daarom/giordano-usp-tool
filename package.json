@@ -11,7 +11,7 @@
     "preview": "vite preview",
     "lint": "eslint src mcp",
     "build:mcp": "node mcp/build.js",
-    "test": "node --test mcp/mcp.test.js src/domain/compare.test.js src/domain/feedback.test.js"
+    "test": "node --test mcp/mcp.test.js src/domain/compare.test.js src/domain/feedback.test.js supabase/functions/research/svg.test.js"
   },
   "dependencies": {
     "@fontsource/poppins": "^5.1.0",

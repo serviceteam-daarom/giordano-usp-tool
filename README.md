@@ -13,6 +13,7 @@ De tool draait als statische site op GitHub Pages. Inloggen, rechten en opslag l
 | Competitors | Alle concurrenten als bedrijf, met al hun producten, landen en USP's. Te filteren op land, product en claim |
 | Comparisons | Verkoopargumenten, antwoorden op bezwaren (alleen intern), gespreksmodus, trayrekenmachine en opgeslagen vergelijkingen |
 | Share with customer | Eén of meer concurrenten, met of zonder tabel, in 15 talen (vaste USP-termen, namen en getallen blijven gelijk). Als link (90 dagen, te stoppen, met teller wanneer hij is geopend), PDF, presentatie of mailtekst |
+| Brands | Per merk naam, logo, website en land. Elk product hoort bij één merk. Logo's staan in eigen opslag (PNG, WebP of SVG, max. 512 kB); een SVG wordt eerst opgeschoond. Op klantlinks zijn logo's van concurrenten standaard verborgen |
 | Versions | Varianten met eigen code, gewicht en maat, los te vergelijken |
 | Bron per waarde | Link, datum en status: gecontroleerd, onzeker of bronnen spreken elkaar tegen |
 | How much is an order? | Stuks, pallets en containers voor elke productgroep |
@@ -46,9 +47,9 @@ Je logt in met je Tray Studio-account en geeft toestemming. De AI kan daarna pre
 
 | Rol | Tools |
 | --- | --- |
-| `viewer` | 21: overzicht, producten, bedrijven en USP's, vergelijkingen, sales brief, voorbeeld voor de klant, klantlinks met opens, CSV, bestelcalculator, ontbrekende gegevens, geschiedenis, vragen, productgroepen |
-| `editor` | 46: plus toevoegen, importeren (met proefronde), bewerken, verwijderen en terugzetten, zoeken in meerdere landen, voorstellen beoordelen, vergelijken met de website, pagina's uitlezen, klantlinks maken en stoppen |
-| `admin` | 54: plus Giordano's eigen producten, productgroepen verwijderen, team, rollen, uitnodigingen en API-providers |
+| `viewer` | 22: overzicht, producten, bedrijven en USP's, vergelijkingen, sales brief, voorbeeld voor de klant, klantlinks met opens, CSV, bestelcalculator, ontbrekende gegevens, geschiedenis, vragen, productgroepen |
+| `editor` | 48: plus toevoegen, importeren (met proefronde), bewerken, verwijderen en terugzetten, zoeken in meerdere landen, voorstellen beoordelen, vergelijken met de website, pagina's uitlezen, klantlinks maken en stoppen |
+| `admin` | 56: plus Giordano's eigen producten, productgroepen verwijderen, team, rollen, uitnodigingen en API-providers |
 
 Niet via de MCP: je eigen wachtwoord wijzigen, een foto vanaf je computer uploaden (wel via een webadres) en de lijst met toegestane e-maildomeinen.
 

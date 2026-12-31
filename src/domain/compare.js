@@ -23,6 +23,8 @@ export const groupOf = (p) => state.groups.find((g) => g.id === p.groupId) ?? { 
 
 /** Competitor products of a Giordano product. */
 export const rivals = (own) => state.products.filter((p) => !p.own && p.status !== 'discontinued' && p.groupId === own.groupId && (!p.competesWith.length || p.competesWith.includes(own.id)));
+/** Brand of a product: { id, name, logo, website, country }. */
+export const brandOf = (p) => state.brands.find((b) => b.id === p?.brandId) ?? null;
 /** One entry per company. */
 export const companies = (list) => list.filter((p, i) => list.findIndex((x) => same(x.brand, p.brand)) === i);
 export const countries = (list) => [...new Set(list.map((p) => p.country).filter(Boolean))].sort();
@@ -259,7 +261,7 @@ export function emailText(own, rival, d, options = {}) {
  * `skip` holds "<competitor id>:<selling point>". The table shows every known detail,
  * also where a competitor is stronger, so it stays honest.
  */
-export function shareSet(own, rivals, d, { skip = [], showNames = true, message = '', table = true } = {}) {
+export function shareSet(own, rivals, d, { skip = [], showNames = true, showLogos = false, message = '', table = true } = {}) {
   const alias = (i) => (rivals.length > 1 ? `Supplier ${String.fromCharCode(65 + i)}` : 'Current supplier');
   const parts = rivals.map((r) => shareContent(own, r, d, { skip: skip.filter((k) => k.startsWith(`${r.id}:`)).map((k) => k.slice(String(r.id).length + 1)), showName: showNames }));
   const rows = table
@@ -270,7 +272,7 @@ export function shareSet(own, rivals, d, { skip = [], showNames = true, message 
   return {
     v: 2,
     own: parts[0].own,
-    rivals: rivals.map((r, i) => ({ name: showNames ? fullName(r) : alias(i), image: showNames ? r.image : null, points: parts[i].points.map((p) => (showNames || rivals.length < 2 ? p : { ...p, why: p.why.replaceAll(/the current supplier/gi, alias(i)) })) })),
+    rivals: rivals.map((r, i) => ({ name: showNames ? fullName(r) : alias(i), image: showNames ? r.image : null, logo: showNames && showLogos ? (brandOf(r)?.logo ?? null) : null, points: parts[i].points.map((p) => (showNames || rivals.length < 2 ? p : { ...p, why: p.why.replaceAll(/the current supplier/gi, alias(i)) })) })),
     rows,
     message: message.trim().slice(0, 1000),
     sources: [...new Set(parts.flatMap((p) => p.sources))],

@@ -456,3 +456,21 @@ button.src:hover{color:var(--red);text-decoration:underline;text-underline-offse
 @media print{.ptable{overflow:visible}
 .ptable tr{break-inside:avoid}}
 .us0 .w.warn{color:#ffd08a}
+
+/* brands */
+.blogo{display:inline-flex;align-items:center;justify-content:center;background:var(--card);border-radius:6px;padding:5px 8px;height:38px;max-width:150px;margin-bottom:6px;flex:none}
+.blogo img{max-height:100%;max-width:100%;object-fit:contain;width:auto;height:auto}
+.blogo.small{height:26px;max-width:92px;padding:2px 0;background:transparent;margin-bottom:2px}
+.blogo.small img,.logobox img{mix-blend-mode:multiply}
+.blogo.big{height:64px;max-width:240px;padding:4px 0;background:transparent}
+.rv .blogo img{width:auto;height:auto}
+.bname.small{font-size:13px;color:var(--mute);flex:none;max-width:45%}
+.lib .pc .between{align-items:flex-start;gap:10px}
+.lib .pc .blogo.small{height:22px;max-width:52px;margin:0}
+.cr.h>span .blogo,th .blogo{display:flex;justify-content:flex-start;width:fit-content}
+.pick .blogo{display:flex;width:fit-content}
+.paper .pp .blogo{margin:0 auto 6px;display:flex;width:fit-content;height:32px;padding:0}
+.paper .pp .blogo img{height:auto;margin:0;max-height:100%}
+.logobox{background:var(--card);border:1px solid var(--line);border-radius:12px;height:150px;display:grid;place-items:center;padding:24px;margin:12px 0}
+.logobox img{max-height:100px;max-width:100%;object-fit:contain}
+.rv .blogo.small,th .blogo.small{height:34px}

@@ -9,8 +9,28 @@ const LINE = 'D5DAD9';
 const MUTE = '526779';
 const FONT = 'Poppins';
 
+/** An SVG has no pixels of its own: draw it large, so it stays sharp. */
+async function drawing(path) {
+  const res = await fetch(assetUrl(path)).catch(() => null);
+  if (!res?.ok) return null;
+  const url = URL.createObjectURL(await res.blob());
+  try {
+    const img = Object.assign(new Image(), { src: url });
+    await img.decode();
+    const ratio = (img.naturalWidth || 300) / (img.naturalHeight || 150);
+    const canvas = Object.assign(document.createElement('canvas'), { width: Math.round(ratio >= 1 ? 900 : 900 * ratio), height: Math.round(ratio >= 1 ? 900 / ratio : 900) });
+    canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+    return { data: canvas.toDataURL('image/png'), ratio };
+  } catch {
+    return null;
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
 /** Photos are WebP, which not every PowerPoint opens: redraw them as PNG. */
 async function picture(path) {
+  if (/\.svg$/i.test(path ?? '')) return drawing(path);
   if (!path) return null;
   try {
     const res = await fetch(assetUrl(path));
@@ -41,6 +61,8 @@ export async function downloadPresentation(c) {
   const text = (o) => ({ fontFace: FONT, color: NAVY, margin: 0, rtlMode: rtl, align: rtl ? 'right' : 'left', valign: 'top', ...o });
   const [logo, ours, ...theirs] = await Promise.all([picture('img/brands/giordano.png'), picture(c.own.image), ...c.rivals.map((r) => picture(r.image))]);
 
+  const logos = await Promise.all(c.rivals.map((r) => picture(r.logo)));
+
   const cover = pptx.addSlide();
   cover.background = { color: NAVY };
   cover.addShape('rect', { x: 7.6, y: 0, w: 5.73, h: 7.5, fill: { color: CARD } });
@@ -69,7 +91,8 @@ export async function downloadPresentation(c) {
     s.addShape('rect', { x: 9, y: 1.85, w: 3.6, h: 4.8, fill: { color: CARD }, line: { color: LINE, width: 1 } });
     place(s, ours, 9.3, 2, 3, 1.75);
     s.addText(c.own.name, text({ x: 9.2, y: 3.78, w: 3.2, h: 0.35, fontSize: 12, bold: true, align: 'center', fit: 'shrink' }));
-    place(s, theirs[i], 9.3, 4.35, 3, 1.75);
+    if (logos[i]) place(s, logos[i], 9.3, 4.25, 3, 0.45);
+    place(s, theirs[i], 9.3, logos[i] ? 4.8 : 4.35, 3, logos[i] ? 1.3 : 1.75);
     s.addText(r.name, text({ x: 9.2, y: 6.15, w: 3.2, h: 0.35, fontSize: 12, align: 'center', fit: 'shrink' }));
   });
 

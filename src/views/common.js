@@ -5,13 +5,20 @@ import { notice } from '../ui/modal.js';
 import { icon } from '../lib/icons.js';
 import { normalize } from '../domain/normalize.js';
 import { fieldByLabel } from '../domain/attributes.js';
-import { joinLower, known, groupOf, asVariant } from '../domain/compare.js';
+import { joinLower, known, groupOf, asVariant, brandOf } from '../domain/compare.js';
 import { sourceOf, sourceText } from '../domain/sources.js';
 
 export const pic = (p) =>
   p?.image
     ? `<img alt="${esc(`${p.own ? '' : p.brand + ' '}${p.name}`)}" loading="lazy" referrerpolicy="no-referrer" src="${esc(assetUrl(p.image))}">`
     : `<span class="noimg" aria-hidden="true">${p?.own ? icon('box') : esc((p?.brand ?? '?').slice(0, 2))}</span>`;
+
+/** Logo of the brand, or its name when there is no logo. `size`: '' or 'small'. */
+export function brandMark(p, size = '') {
+  const b = brandOf(p);
+  return b?.logo ? `<span class="blogo ${size}"><img alt="${esc(b.name)}" title="${esc(b.name)}" loading="lazy" src="${esc(assetUrl(b.logo))}"></span>` : `<span class="bname ${size}">${esc(b?.name ?? p?.brand ?? '')}</span>`;
+}
+export const hasLogo = (p) => !!brandOf(p)?.logo;
 
 /** Our products as options, per product group. */
 export const ownOptions = (selected) =>
