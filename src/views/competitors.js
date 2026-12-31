@@ -6,7 +6,7 @@ import { updateProduct } from '../data/api.js';
 import { FIELDS } from '../domain/attributes.js';
 import * as C from '../domain/compare.js';
 import { view, href, render, run } from './shell.js';
-import { brandMark, hasLogo, pic, sourceLink, claimText, knownText, back, specFields, readSpecs, errorText, ownOptions } from './common.js';
+import { brandMark, companyPic, pic, sourceLink, claimText, knownText, back, specFields, readSpecs, errorText, ownOptions } from './common.js';
 import { companyProfiles, companyByName } from '../domain/companies.js';
 import { removeProduct, versions, typedSources } from './products.js';
 import { canRead, readPages } from './reading.js';
@@ -32,7 +32,7 @@ function result() {
 
 const against = (c) => (c.against.length > 3 ? `${c.against.slice(0, 2).map((p) => p.name).join(', ')} and ${c.against.length - 2} more` : c.against.map((p) => p.name).join(', ')) || 'none of our products yet';
 const companyRow = (c) =>
-  `<div class="rv"><span>${pic(c.products.find((p) => p.image) ?? c.products[0])}</span><div>${hasLogo(c.products[0]) ? brandMark(c.products[0], 'small') : ''}<h4><a href="${href('company', c.name)}">${esc(c.name)}</a></h4><p class="muted small">${c.products.length > 1 ? `${c.products.length} products: ` : ''}${esc(c.products.map((p) => p.name).join(', '))}</p></div><p class="small cl"><b style="font-weight:600">Claims:</b> ${esc(claimText({ usps: c.usps.map((u) => u.usp) }))}<br><span class="muted">Competes with ${esc(against(c))}</span></p><a class="txt ac" href="${href('company', c.name)}">View</a></div>`;
+  `<div class="rv co"><span>${companyPic(c.products[0])}</span><div><h4><a href="${href('company', c.name)}">${esc(c.name)}</a></h4><p class="muted small">${c.products.length > 1 ? `${c.products.length} products: ` : ''}${esc(c.products.map((p) => p.name).join(', '))}</p></div><p class="small cl"><b style="font-weight:600">Claims:</b> ${esc(claimText({ usps: c.usps.map((u) => u.usp) }))}<br><span class="muted">Competes with ${esc(against(c))}</span></p><a class="txt ac" href="${href('company', c.name)}">View</a></div>`;
 
 /** One company: all its products, what it claims and what we can say about it. */
 view('company', (name) => {
