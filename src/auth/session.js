@@ -60,6 +60,7 @@ function resetState() {
     profile: null,
     role: null,
     products: [],
+    brands: [],
     comparisons: [],
     groups: [],
     searches: [],

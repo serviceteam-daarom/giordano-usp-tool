@@ -9,7 +9,7 @@ import { openBox, closeModal, notice, copyText, confirmBox } from '../ui/modal.j
 import { createComparison, updateComparison, deleteComparison, deleteShare, shareUrl } from '../data/api.js';
 import * as C from '../domain/compare.js';
 import { view, href, render, swap, route, run } from './shell.js';
-import { pic, sourceLink, errorText, problem, chosen, day } from './common.js';
+import { brandMark, hasLogo, pic, sourceLink, errorText, problem, chosen, day } from './common.js';
 import { sourceText } from '../domain/sources.js';
 import { versionSelect, pickVersion } from './products.js';
 import { shareOptions } from './share.js';
@@ -61,7 +61,7 @@ function result() {
   const other = !C.rivals(own).includes(rival) && C.ownFor(rival)[0];
   const swapButton = (mode, label) => (canEdit() || !d.id ? `<button class="txt small" ${act('swapProduct', mode)}>${label}</button>` : '');
   return `<div class="vs"><div class="page"><a class="txt" href="${href('product', own.id)}">${icon('left')} All competitors of the ${esc(own.name)}</a>${rivals.length > 1 ? `<div class="tabs">${rivals.map((r, i) => `<a href="${href(...at(x, i))}" class="${r === rival ? 'on' : ''}">Against ${esc(C.fullName(r))}</a>`).join('')}</div>` : ''}
-<div class="vsg"><div class="side"><span class="ph">${pic(own)}</span><div><b>${esc(own.name)}</b>${swapButton('own', 'Change')}${version(own)}</div></div><span class="v">or</span><div class="side r"><span class="ph">${pic(rival)}</span><div><b>${esc(C.fullName(rival))}</b>${swapButton('rival', 'Change')}${version(rival)}</div></div></div>
+<div class="vsg"><div class="side"><span class="ph">${pic(own)}</span><div>${hasLogo(own) ? brandMark(own) : ''}<b>${esc(own.name)}</b>${swapButton('own', 'Change')}${version(own)}</div></div><span class="v">or</span><div class="side r"><span class="ph">${pic(rival)}</span><div>${hasLogo(rival) ? brandMark(rival) : ''}<b>${esc(C.fullName(rival))}</b>${swapButton('rival', 'Change')}${version(rival)}</div></div></div>
 <div class="verd"><h1>${esc(C.verdict(us, them, d))}</h1><div class="row"><a class="primary" href="${href('share', own.id, rivals.map((r) => r.id).join(','), ...(d.id ? [d.id] : []))}">Share with customer</a><button class="btn" ${act('talk')}>Conversation mode</button></div></div></div></div>
 <div class="page">${other ? `<div class="note"><span><b>These products do different jobs.</b> Ours: ${esc(own.fields['Intended use'] || own.name)}. Theirs: ${esc(rival.fields['Intended use'] || 'not stated')}.</span><a class="txt" href="${href('compare', other.id, rival.id)}">Use the ${esc(other.name)}</a></div>` : ''}
 <section class="s"><h2>Say this first</h2>${
@@ -73,7 +73,7 @@ function result() {
     .map((o, i) => `<details ${i ? '' : 'open'}><summary>“${esc(o.question)}”${icon('down')}</summary><div class="a"><p>${esc(o.answer)}</p><button class="txt small" ${act('copyLine', 'reply', i)}>${icon('copy')} Copy</button></div></details>`)
     .join('')}</section>
 <section class="s"><div class="row sp"><h2>Side by side</h2><label class="row" style="font-weight:500;min-height:44px;cursor:pointer"><input type="checkbox" style="width:20px;height:20px;accent-color:var(--navy)" ${ui.all ? 'checked' : ''} ${onChange('showAll')}> Also show what is equal or unknown</label></div>
-<div class="cmp" style="--n:${rivals.length + 1}"><div class="cr h"><span></span><span>${esc(own.name)}</span>${rivals.map((r) => `<span>${esc(C.fullName(r))}</span>`).join('')}<span>${rivals.length > 1 ? `Against ${esc(rival.brand)}` : ''}</span></div>
+<div class="cmp" style="--n:${rivals.length + 1}"><div class="cr h"><span></span><span>${hasLogo(own) ? brandMark(own, 'small') : ''}${esc(own.name)}</span>${rivals.map((r) => `<span>${hasLogo(r) ? brandMark(r, 'small') : ''}${esc(C.fullName(r))}</span>`).join('')}<span>${rivals.length > 1 ? `Against ${esc(rival.brand)}` : ''}</span></div>
 ${rows.map(({ a, j }) => `<div class="cr"><div>${esc(a.name)}</div>${cell(a, own)}${rivals.map((r) => cell(a, r)).join('')}<div class="st ${j}">${j === 'win' || j === 'ours' ? icon('check') : ''}${C.WORD[j]}</div></div>`).join('') || '<p style="padding:18px 0">No known differences yet.</p>'}</div>
 <div class="row" style="margin-top:14px">${rivals.length < 4 && (canEdit() || !d.id) ? `<button class="txt" ${act('swapProduct', 'more')}>Add another competitor</button>` : ''}${rivals.length > 1 && (canEdit() || !d.id) ? `<button class="txt" ${act('dropRival')}>Remove ${esc(rival.brand)}</button>` : ''}${canEdit() ? `<a class="txt" href="${href('group', own.groupId)}">Change what we compare</a>` : ''}</div>
 ${own.fields['Eggs per tray'] && rival.fields['Eggs per tray'] ? `<div class="calc"><label>How many eggs does the customer pack?<input class="in" type="number" inputmode="numeric" min="1" max="10000000" value="${d.qty ?? ui.eggs}" ${onInput('countEggs')}></label><output id="calc">${calc(us, them, d.qty ?? ui.eggs)}</output></div>` : ''}</section>
@@ -132,7 +132,7 @@ function swapProduct(mode) {
   if (mode !== 'own') list.sort((a, b) => fits.includes(b) - fits.includes(a));
   openBox(
     { own: 'Choose another product', rival: 'Choose another competitor', more: 'Add a competitor' }[mode],
-    `<div class="picks" style="grid-template-columns:repeat(2,minmax(0,1fr))">${list.map((p) => `<button class="pick" ${act('swapTo', mode, p.id)}><span class="ph">${pic(p)}</span><span class="tx"><b>${esc(p.own ? p.name : p.brand)}</b><span class="muted small">${esc(p.own ? (p.fields['Intended use'] ?? '') : p.name)}</span></span></button>`).join('') || '<p>No others in the library.</p>'}</div>${mode !== 'own' && canEdit() ? `<a class="txt" style="margin-top:14px" href="${href('add', 'competitor', own.id)}">Not in the list? Look it up</a>` : ''}`,
+    `<div class="picks" style="grid-template-columns:repeat(2,minmax(0,1fr))">${list.map((p) => `<button class="pick" ${act('swapTo', mode, p.id)}><span class="ph">${pic(p)}</span><span class="tx">${hasLogo(p) ? brandMark(p, 'small') : ''}<b>${esc(p.own ? p.name : p.brand)}</b><span class="muted small">${esc(p.own ? (p.fields['Intended use'] ?? '') : p.name)}</span></span></button>`).join('') || '<p>No others in the library.</p>'}</div>${mode !== 'own' && canEdit() ? `<a class="txt" style="margin-top:14px" href="${href('add', 'competitor', own.id)}">Not in the list? Look it up</a>` : ''}`,
   );
 }
 

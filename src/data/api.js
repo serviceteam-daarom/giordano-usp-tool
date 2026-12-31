@@ -1,7 +1,7 @@
 import { supabase } from './supabase.js';
 import { config } from '../config.js';
 import { state } from '../state.js';
-import { productFromRow, productToRow, comparisonFromRow, comparisonToRow, questionFromRow, groupFromRow, groupToRow, searchFromRow, shareFromRow, suggestionFromRow, jobFromRow, changeFromRow } from '../domain/rows.js';
+import { brandFromRow, productFromRow, productToRow, comparisonFromRow, comparisonToRow, questionFromRow, groupFromRow, groupToRow, searchFromRow, shareFromRow, suggestionFromRow, jobFromRow, changeFromRow } from '../domain/rows.js';
 
 function check({ data, error }) {
   if (error) throw error;
@@ -30,7 +30,7 @@ export async function updateMyName(name) {
 // ---------------------------------------------------------------------------
 
 async function fetchWorkspace() {
-  const [p, g, c, q, m, s, o, f, j] = await Promise.all([
+  const [p, g, c, q, m, s, o, f, j, b] = await Promise.all([
     supabase.from('products').select('*').order('is_own', { ascending: false }).order('id'),
     supabase.from('product_groups').select('*').order('id'),
     supabase.from('comparisons').select('*').order('updated_at', { ascending: false }),
@@ -40,8 +40,10 @@ async function fetchWorkspace() {
     supabase.from('share_opens').select('share_id,opened_at').order('opened_at', { ascending: false }).limit(3000),
     supabase.from('competitor_suggestions').select('*').order('id').limit(1000),
     supabase.from('search_jobs').select('*').order('created_at', { ascending: false }).limit(20),
+    supabase.from('brands').select('*').order('name'),
   ]);
   return {
+    brands: check(b).map(brandFromRow),
     products: check(p).map(productFromRow),
     groups: check(g).map(groupFromRow),
     comparisons: check(c).map(comparisonFromRow),
@@ -84,16 +86,43 @@ const replace = (list, item) => {
 };
 const drop = (key, id) => (state[key] = state[key].filter((x) => x.id !== id));
 
+// Brands ----------------------------------------------------------------------
+
+/** A new brand name on a product makes a brand in the database: load it when we miss it. */
+async function withBrand(product) {
+  if (product.brandId && !state.brands.some((b) => b.id === product.brandId)) {
+    const { data } = await supabase.from('brands').select('*').eq('id', product.brandId).maybeSingle();
+    if (data) state.brands.push(brandFromRow(data));
+  }
+  return replace(state.products, product);
+}
+
+/** A new name also changes on the products, in the database and here. */
+export async function saveBrand(id, patch) {
+  const brand = replace(state.brands, brandFromRow(changed(await supabase.from('brands').update(patch).eq('id', id).select())));
+  for (const p of state.products) if (p.brandId === id) p.brand = brand.name;
+  return brand;
+}
+
+/** The server checks a logo and cleans an SVG before it is stored. */
+export async function uploadLogo(file) {
+  if (file.size > 512 * 1024) throw new Error('The logo is larger than 512 kB');
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  let text = '';
+  for (let i = 0; i < bytes.length; i += 8192) text += String.fromCharCode(...bytes.subarray(i, i + 8192));
+  return (await research('logo', { data: btoa(text) })).url;
+}
+
 // Products --------------------------------------------------------------------
 
 export async function createProduct(p) {
   const row = { ...productToRow(p), ...(p.own ? { is_own: true } : {}) };
-  return replace(state.products, productFromRow(check(await supabase.from('products').insert(row).select().single())));
+  return withBrand(productFromRow(check(await supabase.from('products').insert(row).select().single())));
 }
 
 /** `patch` holds database columns, so only what changed is sent. */
 export async function updateProduct(id, patch) {
-  return replace(state.products, productFromRow(changed(await supabase.from('products').update(patch).eq('id', id).select())));
+  return withBrand(productFromRow(changed(await supabase.from('products').update(patch).eq('id', id).select())));
 }
 
 export async function deleteProduct(id) {

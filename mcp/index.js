@@ -16,13 +16,14 @@ const METADATA = `${RESOURCE}/.well-known/oauth-protected-resource`;
 const APP_URL = Deno.env.get('APP_URL') ?? 'https://serviceteam-daarom.github.io/giordano-usp-tool/';
 const MAX_BODY = 1_000_000;
 
-const SERVER = { name: 'giordano-tray-studio', title: 'Giordano Tray Studio', version: '3.0.0', websiteUrl: APP_URL };
+const SERVER = { name: 'giordano-tray-studio', title: 'Giordano Tray Studio', version: '3.1.0', websiteUrl: APP_URL };
 const INSTRUCTIONS = [
   'Tray Studio starts from Giordano products: it finds competitors per country, compares USPs and specifications, and turns the differences into sales arguments. The workspace language is English.',
   'Start with get_workspace for ids and roles, then get_competitor_overview for one Giordano product: all competitors, common USPs and USPs others do not mention, and which countries were searched.',
   'GI-OVO, Eddygypt and Giordano Poultry Plast belong to the Giordano group. They are never competitors.',
   'A competitor is a company. It can have several products: use list_companies and get_company. Searches in several countries run in the background: start_competitor_search, get_search_status, then let the user judge the results with review_suggestion.',
   'For more than one product use import_products, first with dry_run. Versions of one product (1 door, 2 doors) go in variants, never as text in one field.',
+  'Every product belongs to a brand with a logo, website and country: list_brands and save_brand. Logos of competitors are hidden on customer links unless the user asks for them.',
   'Replies to objections (internal_replies) are for the sales team only. Never put them in text for a customer.',
   'Changes are saved immediately for the whole team. Confirm with the user before deleting anything or changing team access. list_history and restore_version undo a change.',
   'Specifications are short and comparable ("145 g", "Recycled PP"), never sentences. Missing data does not mean "no": leave a value empty when it is unknown and never invent one.',

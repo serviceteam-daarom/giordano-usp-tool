@@ -123,6 +123,7 @@ var state = {
   role: null,
   // 'viewer' | 'editor' | 'admin'
   products: [],
+  brands: [],
   groups: [],
   searches: [],
   comparisons: [],
@@ -373,6 +374,7 @@ var count = (n, word) => `${n} ${n === 1 ? word : word.endsWith("y") ? word.slic
 var fullName = (p) => p.own ? p.name : `${p.brand} ${p.name}`;
 var groupOf = (p) => state.groups.find((g) => g.id === p.groupId) ?? { id: null, name: "", attributes: [], claims: [] };
 var rivals = (own) => state.products.filter((p) => !p.own && p.status !== "discontinued" && p.groupId === own.groupId && (!p.competesWith.length || p.competesWith.includes(own.id)));
+var brandOf = (p) => state.brands.find((b) => b.id === p?.brandId) ?? null;
 var companies = (list2) => list2.filter((p, i) => list2.findIndex((x) => same(x.brand, p.brand)) === i);
 var countries = (list2) => [...new Set(list2.map((p) => p.country).filter(Boolean))].sort();
 var ownFor = (rival) => state.products.filter((p) => p.own && p.groupId === rival.groupId && (!rival.competesWith.length || rival.competesWith.includes(p.id)));
@@ -532,14 +534,14 @@ function shareContent(own, rival, d, { skip = [], showName = true, message = "" 
     date: (/* @__PURE__ */ new Date()).toISOString().slice(0, 10)
   };
 }
-function shareSet(own, rivals2, d, { skip = [], showNames = true, message = "", table: table2 = true } = {}) {
+function shareSet(own, rivals2, d, { skip = [], showNames = true, showLogos = false, message = "", table: table2 = true } = {}) {
   const alias = (i) => rivals2.length > 1 ? `Supplier ${String.fromCharCode(65 + i)}` : "Current supplier";
   const parts = rivals2.map((r) => shareContent(own, r, d, { skip: skip.filter((k) => k.startsWith(`${r.id}:`)).map((k) => k.slice(String(r.id).length + 1)), showName: showNames }));
   const rows = table2 ? groupOf(own).attributes.map((a) => ({ name: a.name, own: String(value(own, a, d) || ""), rivals: rivals2.map((r) => String(value(r, a, d) || "")) })).filter((r) => r.own && r.rivals.some(Boolean)) : [];
   return {
     v: 2,
     own: parts[0].own,
-    rivals: rivals2.map((r, i) => ({ name: showNames ? fullName(r) : alias(i), image: showNames ? r.image : null, points: parts[i].points.map((p) => showNames || rivals2.length < 2 ? p : { ...p, why: p.why.replaceAll(/the current supplier/gi, alias(i)) }) })),
+    rivals: rivals2.map((r, i) => ({ name: showNames ? fullName(r) : alias(i), image: showNames ? r.image : null, logo: showNames && showLogos ? brandOf(r)?.logo ?? null : null, points: parts[i].points.map((p) => showNames || rivals2.length < 2 ? p : { ...p, why: p.why.replaceAll(/the current supplier/gi, alias(i)) }) })),
     rows,
     message: message.trim().slice(0, 1e3),
     sources: [...new Set(parts.flatMap((p) => p.sources))],
@@ -581,7 +583,7 @@ function productFromRow(r) {
     name: r.name,
     own: r.is_own,
     image: r.image_path,
-    logo: r.logo_path,
+    brandId: r.brand_id ? Number(r.brand_id) : null,
     url: r.source_url,
     fields,
     extras: r.extras ?? {},
@@ -660,6 +662,7 @@ function comparisonToRow(d) {
     position: d.position ?? 0
   };
 }
+var brandFromRow = (r) => ({ id: Number(r.id), name: r.name, own: r.is_own, logo: r.logo_path ?? null, website: r.website ?? "", country: r.country ?? "" });
 var questionFromRow = (r) => ({
   id: r.id,
   productId: r.product_id,
@@ -707,18 +710,21 @@ async function loadQuestions(db) {
 async function loadGroups(db) {
   return check(await db.from("product_groups").select("*").order("id")).map(groupFromRow);
 }
+async function loadBrands(db) {
+  return check(await db.from("brands").select("*").order("name")).map(brandFromRow);
+}
 async function getGroup(db, id) {
   const g = (await loadGroups(db)).find((x) => x.id === id);
   if (!g) throw new ToolError(`No product group with id ${id}. Use list_product_groups to see the ids.`);
   return g;
 }
 async function withLibrary(db, fn) {
-  const [products2, groups, searches] = await Promise.all([loadProducts(db), loadGroups(db), db.from("market_searches").select("*").order("country").then(check)]);
-  Object.assign(state, { products: products2, groups, searches: searches.map(searchFromRow) });
+  const [products2, groups, brands, searches] = await Promise.all([loadProducts(db), loadGroups(db), loadBrands(db), db.from("market_searches").select("*").order("country").then(check)]);
+  Object.assign(state, { products: products2, groups, brands, searches: searches.map(searchFromRow) });
   try {
     return fn(products2);
   } finally {
-    Object.assign(state, { products: [], groups: [], searches: [] });
+    Object.assign(state, { products: [], groups: [], brands: [], searches: [] });
   }
 }
 async function getProduct(db, id) {
@@ -745,6 +751,7 @@ function withComparison(products2, comparison, fn, groups = []) {
 var productLine = (p) => ({
   id: p.id,
   brand: p.brand,
+  brand_id: p.brandId,
   name: p.name,
   giordano_product: p.own,
   product_group_id: p.groupId,
@@ -947,14 +954,14 @@ var show = async (db, d) => {
   const [products2, groups] = await Promise.all([loadProducts(db), loadGroups(db)]);
   return withComparison(products2, d, table, groups);
 };
-async function photo(ctx, url) {
+async function photo(ctx, url, action = "image") {
   if (!url) return { image: null };
   if (url.includes(".supabase.co/storage/")) return { image: url };
   try {
-    return { image: (await ctx.call("research", { action: "image", url: https(url) })).url };
+    return { image: (await ctx.call("research", { action, url: https(url) })).url };
   } catch (err) {
     if (!(err instanceof ToolError)) throw err;
-    return { image: null, warning: `The photo was not saved: ${err.message}. The rest was. Try another address with update_product.` };
+    return { image: null, warning: `The ${action === "logo" ? "logo" : "photo"} was not saved: ${err.message}. The rest was. Try another address with ${action === "logo" ? "save_brand" : "update_product"}.` };
   }
 }
 var DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -1044,8 +1051,9 @@ function companyProfiles(products2) {
     for (const p of list2) for (const u of p.usps) usps.set(key(u), { usp: usps.get(key(u))?.usp ?? u, products: [...usps.get(key(u))?.products ?? [], p] });
     return {
       name: list2[0].brand,
+      brand: brandOf(list2[0]),
       products: list2,
-      countries: countries(list2),
+      countries: countries(list2).length ? countries(list2) : [brandOf(list2[0])?.country].filter(Boolean),
       usps: [...usps.values()].sort((a, b) => b.products.length - a.products.length),
       against: [...new Map(list2.flatMap((p) => ownFor(p)).map((p) => [p.id, p])).values()]
     };
@@ -1108,6 +1116,9 @@ var suggestionLine = (s) => ({
 });
 var companyLine = (c) => ({
   company: c.name,
+  brand_id: c.brand?.id ?? null,
+  logo: c.brand?.logo ?? null,
+  website: c.brand?.website || null,
   countries: c.countries,
   products: c.products.map((p) => ({ id: p.id, name: p.name })),
   usps: c.usps.map((u) => u.usp),
@@ -1453,6 +1464,7 @@ var SHARE_INPUT = {
   competitor_ids: list(int("Competitor product id", { minimum: 1 }), "Together with product_id", { minItems: 1, maxItems: 4 }),
   variant: VARIANT("our product"),
   show_competitor_names: bool("Show the names of the competitors. Default true."),
+  show_competitor_logos: bool("Show the logos of the competitors. Default false. Only works together with their names. Ask the user before you turn this on."),
   show_table: bool("Show the table with specifications, also where a competitor is stronger. Default true."),
   message: str("Personal message to the customer, in English", { maxLength: 1e3 }),
   leave_out: list(obj({ competitor_id: int("Competitor product id", { minimum: 1 }), key: str("Key of the selling point, from get_sales_brief", { maxLength: 75 }) }, ["competitor_id", "key"]), "Selling points to leave out", { maxItems: 12 })
@@ -1467,12 +1479,70 @@ async function shared(a, db) {
     const rivals2 = all.filter((p) => !p.own);
     if (!base2 || !rivals2.length) throw new ToolError("This needs one Giordano product and at least one competitor.");
     const own = variant(base2, a.variant);
-    const content = shareSet(own, rivals2, d, { skip: (a.leave_out ?? []).map((x) => `${x.competitor_id}:${x.key}`), showNames: a.show_competitor_names ?? true, message: a.message ?? "", table: a.show_table ?? true });
+    const content = shareSet(own, rivals2, d, { skip: (a.leave_out ?? []).map((x) => `${x.competitor_id}:${x.key}`), showNames: a.show_competitor_names ?? true, showLogos: a.show_competitor_logos ?? false, message: a.message ?? "", table: a.show_table ?? true });
     if (!content.rivals.some((r) => r.points.length)) throw new ToolError("There is no selling point to share yet. Fill in more details of the products.");
     return { title: `${own.name} against ${companies(rivals2).map((r) => r.brand).join(", ")}`.slice(0, 160), content, fixed: fixedTerms(groupOf(own), content) };
   });
 }
+var brandLine = (b, appUrl, products2) => ({ id: b.id, name: b.name, logo: b.logo ? new URL(b.logo, appUrl).href : null, website: b.website || null, country: b.country || null, giordano_brand: b.own, ...products2 === void 0 ? {} : { products: products2 } });
 var LIBRARY_TOOLS = [
+  {
+    name: "list_brands",
+    title: "List brands",
+    role: "viewer",
+    kind: "read",
+    description: "All brands with their logo, website, country and number of products. Every product belongs to one brand. Competitor companies with their products and claims: list_companies.",
+    input: obj({ search: str("Part of the name", { maxLength: 45 }), without_logo: bool("Only brands that have no logo yet") }),
+    async run({ search, without_logo }, { db, appUrl }) {
+      const [brands, products2] = await Promise.all([loadBrands(db), loadProducts(db)]);
+      const q = search?.trim().toLowerCase();
+      const hits = brands.filter((b) => (!q || b.name.toLowerCase().includes(q)) && (!without_logo || !b.logo));
+      return { count: hits.length, brands: hits.map((b) => brandLine(b, appUrl, products2.filter((p) => p.brandId === b.id).length)) };
+    }
+  },
+  {
+    name: "save_brand",
+    title: "Save brand",
+    role: "editor",
+    kind: "write",
+    web: true,
+    description: "Adds a brand, or changes the brand with this name. Only the fields you pass change. To rename a brand pass brand_id with the new name: it changes on all its products. The logo is copied into Tray Studio; an SVG is cleaned first. When the logo fails the rest is still saved, with a warning. Take the logo from the brand's own website. Giordano's own brand can only be changed by an admin.",
+    input: obj(
+      {
+        name: str("Name of the brand or company", { minLength: 1, maxLength: 45 }),
+        brand_id: int("Only to rename: the brand to change, from list_brands", { minimum: 1 }),
+        logo_url: str("Address of the logo, https. PNG, WebP or SVG up to 512 kB. Empty text removes the logo.", { maxLength: 1e3 }),
+        website: URL_FIELD("Website of the brand, https. Empty text removes it."),
+        country: str("Country of the brand, English name. Empty text removes it.", { maxLength: 60 })
+      },
+      ["name"]
+    ),
+    async run(a, ctx) {
+      const { db } = ctx;
+      const name = a.name.trim();
+      const brands = await loadBrands(db);
+      const same3 = brands.find((b) => b.name.trim().toLowerCase() === name.toLowerCase());
+      const old = a.brand_id ? brands.find((b) => b.id === a.brand_id) : same3;
+      if (a.brand_id && !old) throw new ToolError("No brand with this id. Use list_brands.");
+      if (same3 && old && same3.id !== old.id) throw new ToolError(`There is already a brand called ${same3.name}, with id ${same3.id}.`);
+      if (old?.own && ctx.role !== "admin") throw new ToolError("Giordano's own brand can only be changed by an admin.");
+      const patch = {};
+      if (!old || a.brand_id && old.name !== name) patch.name = name;
+      if (a.website !== void 0) patch.website = a.website ? https(a.website) : null;
+      if (a.country !== void 0) patch.country = a.country.trim() || null;
+      let warning;
+      if (a.logo_url === "") patch.logo_path = null;
+      else if (a.logo_url) {
+        const saved = await photo(ctx, a.logo_url, "logo");
+        warning = saved.warning;
+        if (saved.image) patch.logo_path = saved.image;
+      }
+      if (!Object.keys(patch).length) throw new ToolError(warning?.replace(" The rest was.", "") ?? `Nothing to change: ${old.name} already exists. Pass a logo, website or country.`);
+      const t = db.from("brands");
+      const brand = brandFromRow(changed(check(await (old ? t.update(patch).eq("id", old.id) : t.insert(patch)).select()), "brand"));
+      return { [old ? "changed" : "created"]: brandLine(brand, ctx.appUrl), ...warning ? { warning } : {} };
+    }
+  },
   {
     name: "import_products",
     title: "Import products",
@@ -1579,16 +1649,16 @@ var LIBRARY_TOOLS = [
     title: "History of changes",
     role: "viewer",
     kind: "read",
-    description: "Who changed, added or deleted what in products, product groups and comparisons, newest first. Every change has a change_id with which restore_version goes back to just before it.",
-    input: obj({ product_id: PRODUCT_ID, comparison_id: COMPARISON_ID, product_group_id: int("Product group id", { minimum: 1 }), limit: int("Default 30", { minimum: 1, maximum: 100 }) }),
-    async run({ product_id, comparison_id, product_group_id, limit = 30 }, { db }) {
+    description: "Who changed, added or deleted what in products, brands, product groups and comparisons, newest first. Every change has a change_id with which restore_version goes back to just before it.",
+    input: obj({ product_id: PRODUCT_ID, comparison_id: COMPARISON_ID, product_group_id: int("Product group id", { minimum: 1 }), brand_id: int("Brand id", { minimum: 1 }), limit: int("Default 30", { minimum: 1, maximum: 100 }) }),
+    async run({ product_id, comparison_id, product_group_id, brand_id, limit = 30 }, { db }) {
       let query = db.from("change_log").select("*").order("id", { ascending: false }).limit(limit);
-      const [table2, id] = product_id ? ["products", product_id] : comparison_id ? ["comparisons", comparison_id] : product_group_id ? ["product_groups", product_group_id] : [];
+      const [table2, id] = product_id ? ["products", product_id] : comparison_id ? ["comparisons", comparison_id] : product_group_id ? ["product_groups", product_group_id] : brand_id ? ["brands", brand_id] : [];
       if (table2) query = query.eq("table_name", table2).eq("row_id", String(id));
       return {
         changes: check(await query).map(changeFromRow).map((c) => ({
           change_id: c.id,
-          what: `${{ products: "product", product_groups: "product group", comparisons: "comparison" }[c.table]} ${c.label}`,
+          what: `${{ products: "product", product_groups: "product group", comparisons: "comparison", brands: "brand" }[c.table]} ${c.label}`,
           id: c.rowId,
           action: c.action,
           by: c.by || "the system",
@@ -1839,7 +1909,7 @@ var TOOLS = [
       const [p, groups] = await Promise.all([getProduct(ctx.db, a.product_id), loadGroups(ctx.db)]);
       if (p.own && ctx.role !== "admin") throw new ToolError("Giordano's own products can only be changed by an admin.");
       const { patch, warning } = await productPatch(p, a, ctx);
-      if (!Object.keys(patch).length) throw new ToolError(warning ?? "Nothing to change: pass at least one field.");
+      if (!Object.keys(patch).length) throw new ToolError(warning?.replace(" The rest was.", "") ?? "Nothing to change: pass at least one field.");
       const after = productFromRow(changed(check(await ctx.db.from("products").update(patch).eq("id", p.id).select()), "product"));
       return { changed: Object.keys(patch), after: productDetails(after, groups), ...warning ? { warning } : {}, undo: "list_history shows the version before this change." };
     }
@@ -2464,13 +2534,14 @@ var RESOURCE = `${BASE}/functions/v1/mcp`;
 var METADATA = `${RESOURCE}/.well-known/oauth-protected-resource`;
 var APP_URL = Deno.env.get("APP_URL") ?? "https://serviceteam-daarom.github.io/giordano-usp-tool/";
 var MAX_BODY = 1e6;
-var SERVER = { name: "giordano-tray-studio", title: "Giordano Tray Studio", version: "3.0.0", websiteUrl: APP_URL };
+var SERVER = { name: "giordano-tray-studio", title: "Giordano Tray Studio", version: "3.1.0", websiteUrl: APP_URL };
 var INSTRUCTIONS = [
   "Tray Studio starts from Giordano products: it finds competitors per country, compares USPs and specifications, and turns the differences into sales arguments. The workspace language is English.",
   "Start with get_workspace for ids and roles, then get_competitor_overview for one Giordano product: all competitors, common USPs and USPs others do not mention, and which countries were searched.",
   "GI-OVO, Eddygypt and Giordano Poultry Plast belong to the Giordano group. They are never competitors.",
   "A competitor is a company. It can have several products: use list_companies and get_company. Searches in several countries run in the background: start_competitor_search, get_search_status, then let the user judge the results with review_suggestion.",
   "For more than one product use import_products, first with dry_run. Versions of one product (1 door, 2 doors) go in variants, never as text in one field.",
+  "Every product belongs to a brand with a logo, website and country: list_brands and save_brand. Logos of competitors are hidden on customer links unless the user asks for them.",
   "Replies to objections (internal_replies) are for the sales team only. Never put them in text for a customer.",
   "Changes are saved immediately for the whole team. Confirm with the user before deleting anything or changing team access. list_history and restore_version undo a change.",
   'Specifications are short and comparable ("145 g", "Recycled PP"), never sentences. Missing data does not mean "no": leave a value empty when it is unknown and never invent one.',

@@ -15,7 +15,7 @@ export const view = (name, fn) => views.set(name, fn);
 
 const MENU = [
   ['', 'Our products', 'box', ['', 'products', 'product', 'search', 'found', 'groups', 'group', 'need', 'add', 'versions', 'gaps', 'website', 'history']],
-  ['competitors', 'Competitors', 'globe', ['competitors', 'competitor', 'company']],
+  ['competitors', 'Competitors', 'globe', ['competitors', 'competitor', 'company', 'brand']],
   ['comparisons', 'Comparisons', 'list', ['comparisons', 'comparison', 'compare', 'share']],
   ['questions', 'Questions', 'chat', ['questions']],
 ];
@@ -80,7 +80,7 @@ export async function run(button, task, errorText) {
 let refreshing = false;
 async function refresh() {
   const busy = () =>
-    !state.logged || state.dirty || modal().open || $('#talk')?.open || ['search', 'add', 'group', 'settings', 'versions', 'website'].includes(route()[0]) || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName ?? '');
+    !state.logged || state.dirty || modal().open || $('#talk')?.open || ['search', 'add', 'group', 'settings', 'versions', 'website', 'brand'].includes(route()[0]) || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName ?? '');
   if (refreshing || document.hidden || busy()) return;
   refreshing = true;
   try {
@@ -95,6 +95,11 @@ async function refresh() {
 
 let current = location.hash;
 export function initShell() {
+  // A logo that does not load becomes the name of the brand.
+  document.addEventListener('error', (e) => {
+    const box = e.target.closest?.('.blogo');
+    if (box) box.outerHTML = `<span class="bname">${esc(e.target.alt)}</span>`;
+  }, true);
   register({
     nav: (...parts) => nav(...parts.slice(0, -2)),
     print: () => window.print(),

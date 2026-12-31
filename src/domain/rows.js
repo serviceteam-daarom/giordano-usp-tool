@@ -15,7 +15,7 @@ export function productFromRow(r) {
     name: r.name,
     own: r.is_own,
     image: r.image_path,
-    logo: r.logo_path,
+    brandId: r.brand_id ? Number(r.brand_id) : null,
     url: r.source_url,
     fields,
     extras: r.extras ?? {},
@@ -97,6 +97,8 @@ export function comparisonToRow(d) {
     position: d.position ?? 0,
   };
 }
+
+export const brandFromRow = (r) => ({ id: Number(r.id), name: r.name, own: r.is_own, logo: r.logo_path ?? null, website: r.website ?? '', country: r.country ?? '' });
 
 export const questionFromRow = (r) => ({
   id: r.id,

@@ -141,7 +141,7 @@ const redraw = () => {
 // ---------------------------------------------------------------------------
 
 let H = { key: null, list: null };
-const COLUMNS = { image_path: 'photo', source_url: 'link', usps: 'USPs', usps_not: 'USPs we do not have', extras: 'details', field_sources: 'sources', variants: 'versions', keywords: 'search words', group_id: 'product group', competes_with: 'competes with', raw_text: 'page text', field_notes: 'notes', data_origin: 'origin', source_checked_at: 'compared with website', product_ids: 'products', overrides: 'values', status: 'availability', ...Object.fromEntries(FIELDS.map((f) => [f.col, f.label.toLowerCase()])) };
+const COLUMNS = { image_path: 'photo', logo_path: 'logo', brand_id: 'link to the brand', source_url: 'link', usps: 'USPs', usps_not: 'USPs we do not have', extras: 'details', field_sources: 'sources', variants: 'versions', keywords: 'search words', group_id: 'product group', competes_with: 'competes with', raw_text: 'page text', field_notes: 'notes', data_origin: 'origin', source_checked_at: 'compared with website', product_ids: 'products', overrides: 'values', status: 'availability', ...Object.fromEntries(FIELDS.map((f) => [f.col, f.label.toLowerCase()])) };
 const short = (v) => {
   const t = v === null || v === undefined || v === '' ? 'empty' : Array.isArray(v) ? (typeof v[0] === 'object' ? C.count(v.length, 'item') : v.join(', ') || 'empty') : String(v);
   return t.length > 90 ? `${t.slice(0, 90)}…` : t;
@@ -152,7 +152,7 @@ export function differences(c) {
   return c.columns.flatMap((k) => {
     const a = c.before?.[k];
     const b = c.after?.[k];
-    if (['raw_text', 'field_sources', 'image_path', 'variants', 'attributes'].includes(k)) return [[COLUMNS[k], null, null]];
+    if (['raw_text', 'field_sources', 'image_path', 'logo_path', 'brand_id', 'variants', 'attributes'].includes(k)) return [[COLUMNS[k], null, null]];
     if (k === 'extras' || k === 'field_notes')
       return [...new Set([...Object.keys(a ?? {}), ...Object.keys(b ?? {})])].filter((x) => JSON.stringify(a?.[x]) !== JSON.stringify(b?.[x])).map((x) => [k === 'extras' ? x : `Note on ${x}`, short(a?.[x]), short(b?.[x])]);
     if (typeof a === 'object' && a && !Array.isArray(a)) return [[COLUMNS[k] ?? k, null, null]];
@@ -171,7 +171,7 @@ view('history', (table, id) => {
   }
   const p = table === 'products' ? byId(id) : null;
   const verb = { insert: 'Added', update: 'Changed', delete: 'Deleted' };
-  const kind = { products: 'product', product_groups: 'product group', comparisons: 'comparison' };
+  const kind = { products: 'product', product_groups: 'product group', comparisons: 'comparison', brands: 'brand' };
   return {
     html: `<div class="page step" style="margin:0 auto">${p ? back(home(p), p.name) : back('#/', 'Our products')}<h1 style="margin-top:8px">${p ? `History of the ${esc(p.name)}` : 'History of changes'}</h1><p class="muted" style="margin:12px 0 22px">Changes are for the whole team right away. Here you can go back to how it was.</p>
 ${H.error ? '<p class="error">The history could not be loaded.</p>' : !H.list ? '<p role="status">Loading</p>' : H.list.map((c) => {

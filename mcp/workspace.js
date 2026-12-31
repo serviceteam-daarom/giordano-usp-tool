@@ -3,7 +3,7 @@
 import { state } from '../src/state.js';
 import * as C from '../src/domain/compare.js';
 import { sourceOf } from '../src/domain/sources.js';
-import { productFromRow, comparisonFromRow, questionFromRow, groupFromRow, searchFromRow } from '../src/domain/rows.js';
+import { brandFromRow, productFromRow, comparisonFromRow, questionFromRow, groupFromRow, searchFromRow } from '../src/domain/rows.js';
 import { FIELDS, fieldNames, fieldByLabel, extraNames, keys, get, isReviewed } from '../src/domain/attributes.js';
 import { normalize } from '../src/domain/normalize.js';
 import { ToolError } from './protocol.js';
@@ -25,6 +25,9 @@ export async function loadQuestions(db) {
 export async function loadGroups(db) {
   return check(await db.from('product_groups').select('*').order('id')).map(groupFromRow);
 }
+export async function loadBrands(db) {
+  return check(await db.from('brands').select('*').order('name')).map(brandFromRow);
+}
 export async function getGroup(db, id) {
   const g = (await loadGroups(db)).find((x) => x.id === id);
   if (!g) throw new ToolError(`No product group with id ${id}. Use list_product_groups to see the ids.`);
@@ -33,12 +36,12 @@ export async function getGroup(db, id) {
 
 /** Runs synchronous domain code on the whole library, as the tool does on screen. */
 export async function withLibrary(db, fn) {
-  const [products, groups, searches] = await Promise.all([loadProducts(db), loadGroups(db), db.from('market_searches').select('*').order('country').then(check)]);
-  Object.assign(state, { products, groups, searches: searches.map(searchFromRow) });
+  const [products, groups, brands, searches] = await Promise.all([loadProducts(db), loadGroups(db), loadBrands(db), db.from('market_searches').select('*').order('country').then(check)]);
+  Object.assign(state, { products, groups, brands, searches: searches.map(searchFromRow) });
   try {
     return fn(products);
   } finally {
-    Object.assign(state, { products: [], groups: [], searches: [] });
+    Object.assign(state, { products: [], groups: [], brands: [], searches: [] });
   }
 }
 
@@ -72,6 +75,7 @@ export function withComparison(products, comparison, fn, groups = []) {
 export const productLine = (p) => ({
   id: p.id,
   brand: p.brand,
+  brand_id: p.brandId,
   name: p.name,
   giordano_product: p.own,
   product_group_id: p.groupId,
