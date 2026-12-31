@@ -474,3 +474,9 @@ button.src:hover{color:var(--red);text-decoration:underline;text-underline-offse
 .logobox{background:var(--card);border:1px solid var(--line);border-radius:12px;height:150px;display:grid;place-items:center;padding:24px;margin:12px 0}
 .logobox img{max-height:100px;max-width:100%;object-fit:contain}
 .rv .blogo.small,th .blogo.small{height:34px}
+.rv.co{grid-template-columns:84px minmax(0,1fr) minmax(0,1.35fr) auto}
+.rv.co>span:first-child{display:grid;place-items:center}
+.blogo.pic{width:84px;max-width:84px;height:56px;padding:0;margin:0;background:transparent}
+.blogo.pic img{mix-blend-mode:multiply}
+@media(max-width:900px){.rv.co{grid-template-columns:64px minmax(0,1fr) auto}
+.blogo.pic{width:64px;max-width:64px;height:48px}}

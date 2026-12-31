@@ -10,7 +10,7 @@ import { orderLoad, contents, canCalculate } from '../domain/load.js';
 import { sourceOf, setSource, STATUS, today } from '../domain/sources.js';
 import * as C from '../domain/compare.js';
 import { view, href, render, run, nav } from './shell.js';
-import { brandMark, hasLogo, chosen, sourceButton, pic, sourceLink, claimText, knownText, back, specFields, readSpecs, claimChecks, readClaims, lines, errorText, adminNote, problem } from './common.js';
+import { brandMark, companyPic, hasLogo, chosen, sourceButton, pic, sourceLink, claimText, knownText, back, specFields, readSpecs, claimChecks, readClaims, lines, errorText, adminNote, problem } from './common.js';
 import { savedItem } from './comparisons.js';
 
 // The library: groups on the left, search on top. Without a choice every group shows
@@ -136,7 +136,7 @@ export const searchFields = (p, edit) =>
   `<label>How is the product applied?<small>One per line</small><textarea class="in" name="applications" rows="5" ${edit ? '' : 'readonly'}>${esc(p.applications.join('\n'))}</textarea></label><label>Search words<small>One per line. We translate them per country</small><textarea class="in" name="keywords" rows="5" ${edit ? '' : 'readonly'}>${esc(p.keywords.join('\n'))}</textarea></label>`;
 
 export const rivalRow = (r) =>
-  `<div class="rv"><span>${pic(r)}</span><div>${hasLogo(r) ? brandMark(r, 'small') : ''}<h4><a href="${href('competitor', r.id)}">${esc(r.brand)}</a></h4><p class="muted small">${esc(r.name)}</p></div><p class="small cl"><b style="font-weight:600">Claims:</b> ${esc(claimText(r))}<br><span class="muted">${knownText(r)}. Source: ${sourceLink(r)}</span></p><button class="txt ac" ${act('against', r.id)}>Selling points</button></div>`;
+  `<div class="rv co"><span>${companyPic(r)}</span><div><h4><a href="${href('competitor', r.id)}">${esc(r.brand)}</a></h4><p class="muted small">${esc(r.name)}</p></div><p class="small cl"><b style="font-weight:600">Claims:</b> ${esc(claimText(r))}<br><span class="muted">${knownText(r)}. Source: ${sourceLink(r)}</span></p><button class="txt ac" ${act('against', r.id)}>Selling points</button></div>`;
 
 export const countryList = (list) =>
   C.byCountry(list)

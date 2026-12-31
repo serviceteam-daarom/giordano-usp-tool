@@ -18,6 +18,8 @@ export function brandMark(p, size = '') {
   const b = brandOf(p);
   return b?.logo ? `<span class="blogo ${size}"><img alt="${esc(b.name)}" title="${esc(b.name)}" loading="lazy" src="${esc(assetUrl(b.logo))}"></span>` : `<span class="bname ${size}">${esc(b?.name ?? p?.brand ?? '')}</span>`;
 }
+/** Picture of a company in a list: its logo, or its first letters. Never a product photo. */
+export const companyPic = (p) => (brandOf(p)?.logo ? brandMark(p, 'pic') : pic({ brand: p.brand }));
 export const hasLogo = (p) => !!brandOf(p)?.logo;
 
 /** Our products as options, per product group. */
