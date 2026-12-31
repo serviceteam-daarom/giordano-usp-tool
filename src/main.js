@@ -12,6 +12,8 @@ import { initShell } from './views/shell.js';
 import { initProducts } from './views/products.js';
 import { initCompetitors } from './views/competitors.js';
 import { initSearch } from './views/search.js';
+import { initFound } from './views/found.js';
+import { initUpkeep } from './views/upkeep.js';
 import { initAdd } from './views/add.js';
 import { initGroups } from './views/groups.js';
 import { initComparisons } from './views/comparisons.js';
@@ -27,7 +29,7 @@ bindEvents();
 initModal();
 initDecorate();
 register({ closeModal });
-[initShell, initProducts, initCompetitors, initSearch, initAdd, initGroups, initComparisons, initShare, initQuestions, initSettings, initAuthView, initConsent].forEach((init) => init());
+[initShell, initProducts, initCompetitors, initSearch, initFound, initUpkeep, initAdd, initGroups, initComparisons, initShare, initQuestions, initSettings, initAuthView, initConsent].forEach((init) => init());
 
 // Customers open a shared comparison without an account.
 const share = new URLSearchParams(location.search).get('share');

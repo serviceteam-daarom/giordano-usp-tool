@@ -1,6 +1,8 @@
 // Loads the workspace for one MCP call and reuses the domain code of the tool,
 // so a brief, CSV or value read by an AI is the same as on screen.
 import { state } from '../src/state.js';
+import * as C from '../src/domain/compare.js';
+import { sourceOf } from '../src/domain/sources.js';
 import { productFromRow, comparisonFromRow, questionFromRow, groupFromRow, searchFromRow } from '../src/domain/rows.js';
 import { FIELDS, fieldNames, fieldByLabel, extraNames, keys, get, isReviewed } from '../src/domain/attributes.js';
 import { normalize } from '../src/domain/normalize.js';
@@ -55,32 +57,52 @@ export async function getComparison(db, id) {
  * Runs `fn` with a comparison "open", as the tool does on screen. `fn` must be
  * synchronous: the domain code reads one shared state object.
  */
-export function withComparison(products, comparison, fn) {
+export function withComparison(products, comparison, fn, groups = []) {
   const known = new Set(products.map((p) => p.id));
   const d = { ...comparison, list: comparison.list.filter((id) => known.has(id)) };
-  Object.assign(state, { products, d, ids: d.list, pins: d.pins, diff: d.diff, imperial: !!d.us });
+  Object.assign(state, { products, groups, d, ids: d.list, pins: d.pins, diff: d.diff, imperial: !!d.us });
   state.rawCache.clear();
   try {
     return fn(d);
   } finally {
-    Object.assign(state, { products: [], d: null, ids: [], pins: [], diff: false, imperial: false });
+    Object.assign(state, { products: [], groups: [], d: null, ids: [], pins: [], diff: false, imperial: false });
   }
 }
 
-export const productLine = (p) => ({ id: p.id, brand: p.brand, name: p.name, giordano_product: p.own, ...(p.own ? {} : { country: p.country || null }), url: p.url });
+export const productLine = (p) => ({
+  id: p.id,
+  brand: p.brand,
+  name: p.name,
+  giordano_product: p.own,
+  product_group_id: p.groupId,
+  ...(p.own ? {} : { country: p.country || null }),
+  ...(p.status === 'discontinued' ? { no_longer_available: true } : {}),
+  url: p.url,
+});
 
-export function productDetails(p) {
+/** Only details of its own group, plus whatever else has a value. `groups` comes from loadGroups. */
+export function productDetails(p, groups) {
+  const group = groups.find((g) => g.id === p.groupId) ?? { name: null, attributes: [] };
+  const names = group.attributes.map((a) => a.attr);
+  const values = (list) => Object.fromEntries(list.map((k) => [k, C.value(p, group.attributes.find((a) => a.attr === k) ?? { attr: k }) || null]));
+  const rest = [...FIELDS.map((f) => f.label), ...Object.keys(p.extras)].filter((k) => !names.includes(k));
+  const other = values([...new Set(rest)]);
   return {
     ...productLine(p),
+    product_group: group.name,
     image: p.image,
-    specifications: Object.fromEntries(FIELDS.map((f) => [f.label, p.fields[f.label] === null ? null : p.fields[f.label] + (f.unit ?? '')])),
-    extra_attributes: p.extras,
-    product_group_id: p.groupId,
+    specifications: values(names),
+    other_details: Object.fromEntries(Object.entries(other).filter(([, v]) => v !== null)),
+    variants: p.variants.map((v) => ({ name: v.name, code: v.code ?? null, specifications: v.specs ?? {} })),
+    sources: Object.fromEntries(Object.keys(p.sources).map((k) => [k, (({ saved: _saved, ...x }) => x)(sourceOf(p, k))])),
     description: p.description || null,
     usps: p.usps,
     ...(p.own ? { applications: p.applications, search_words: p.keywords, usps_we_do_not_have: p.uspsNot } : { competes_with_product_ids: p.competesWith }),
     notes: p.notes,
+    status: p.status,
     data_origin: p.origin,
+    added_on: p.createdAt?.slice(0, 10) ?? null,
+    compared_with_website_on: p.checkedAt?.slice(0, 10) ?? null,
     has_source_text: !!p.raw,
   };
 }

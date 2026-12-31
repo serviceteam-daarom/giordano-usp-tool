@@ -1,5 +1,6 @@
-import { state, byId, rawText } from '../state.js';
+import { state, byId, products, rawText } from '../state.js';
 import { fmt, cut } from '../lib/format.js';
+import { grams } from './normalize.js';
 
 /** Fixed product fields, in the order the comparison shows them. */
 export const FIELDS = [
@@ -107,12 +108,18 @@ export function display(id, k) {
 /** Visible rows, pinned rows first. */
 export function keys() {
   const d = state.d;
-  return [...new Set([...d.rows, ...fieldNames])]
+  return allRows()
     .filter((k) => !d.hide.includes(k))
     .sort((a, b) => state.pins.includes(b) - state.pins.includes(a));
 }
 
-export const allRows = () => [...new Set([...state.d.rows, ...fieldNames])];
+/** Rows of the product group. A fixed field of another group only shows when a product has a value for it. */
+export function allRows() {
+  const ps = products();
+  const group = state.groups.find((g) => g.id === (ps.find((p) => p.own) ?? ps[0])?.groupId);
+  const names = group ? [...group.attributes.map((a) => a.attr), ...fieldNames.filter((k) => ps.some((p) => base(p, k)))] : fieldNames;
+  return [...new Set([...state.d.rows, ...names])];
+}
 
 /** Finds a value for a row in pasted text or page text. */
 export function extract(s, k) {
@@ -130,7 +137,8 @@ export function extract(s, k) {
   const r = patterns[k];
   const a = r && flat.match(r);
   if (a) {
-    if (k === 'Tray weight') return fmt(+a[1].replace(',', '.') * { kg: 1000, oz: 28.3495, g: 1 }[a[2].toLowerCase()]) + ' g';
+    // Without a thousands separator: "7,820 g" would be read back as 7.82 g.
+    if (k === 'Tray weight') return `${grams(`${a[1]} ${a[2]}`)} g`;
     if (k === 'Footprint') return a[1] + ' × ' + a[2] + ' mm';
     if (k === 'Tray height') return a[1] + ' mm';
     return a[1];

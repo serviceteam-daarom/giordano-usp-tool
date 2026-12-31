@@ -1,3 +1,4 @@
+import { watchJobs } from '../views/jobs.js';
 import { supabase, initialLinkType } from '../data/supabase.js';
 import { state } from '../state.js';
 import { loadProfile, loadWorkspace, loadCredentials } from '../data/api.js';
@@ -63,6 +64,10 @@ function resetState() {
     groups: [],
     searches: [],
     shares: [],
+    opens: [],
+    suggestions: [],
+    jobs: [],
+    versions: {},
     questions: [],
     credentials: [],
     logged: false,
@@ -93,6 +98,7 @@ async function enterWorkspace(session) {
     state.logged = true;
     window.stopEgg?.();
     render();
+    watchJobs();
   } catch {
     renderAuth('signin', 'Could not load the workspace. Check your connection and try again.');
   }

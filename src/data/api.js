@@ -1,7 +1,7 @@
 import { supabase } from './supabase.js';
 import { config } from '../config.js';
 import { state } from '../state.js';
-import { productFromRow, productToRow, comparisonFromRow, comparisonToRow, questionFromRow, groupFromRow, groupToRow, searchFromRow, shareFromRow } from '../domain/rows.js';
+import { productFromRow, productToRow, comparisonFromRow, comparisonToRow, questionFromRow, groupFromRow, groupToRow, searchFromRow, shareFromRow, suggestionFromRow, jobFromRow, changeFromRow } from '../domain/rows.js';
 
 function check({ data, error }) {
   if (error) throw error;
@@ -30,13 +30,16 @@ export async function updateMyName(name) {
 // ---------------------------------------------------------------------------
 
 async function fetchWorkspace() {
-  const [p, g, c, q, m, s] = await Promise.all([
+  const [p, g, c, q, m, s, o, f, j] = await Promise.all([
     supabase.from('products').select('*').order('is_own', { ascending: false }).order('id'),
     supabase.from('product_groups').select('*').order('id'),
     supabase.from('comparisons').select('*').order('updated_at', { ascending: false }),
     supabase.from('questions').select('*').order('created_at', { ascending: false }),
     supabase.from('market_searches').select('*').order('country'),
     supabase.from('shares').select('id,title,expires_at,created_at').order('created_at', { ascending: false }),
+    supabase.from('share_opens').select('share_id,opened_at').order('opened_at', { ascending: false }).limit(3000),
+    supabase.from('competitor_suggestions').select('*').order('id').limit(1000),
+    supabase.from('search_jobs').select('*').order('created_at', { ascending: false }).limit(20),
   ]);
   return {
     products: check(p).map(productFromRow),
@@ -45,6 +48,9 @@ async function fetchWorkspace() {
     questions: check(q).map(questionFromRow),
     searches: check(m).map(searchFromRow),
     shares: check(s).map(shareFromRow),
+    opens: check(o),
+    suggestions: check(f).map(suggestionFromRow),
+    jobs: check(j).map(jobFromRow),
   };
 }
 
@@ -126,13 +132,7 @@ export async function deleteComparison(id) {
   drop('comparisons', id);
 }
 
-// Search log and customer links -------------------------------------------------
-
-export async function logSearch({ productId, country, words, found, leftOut }) {
-  const row = { product_id: productId, country, words, found, left_out: leftOut, searched_at: new Date().toISOString() };
-  const saved = searchFromRow(check(await supabase.from('market_searches').upsert(row).select().single()));
-  state.searches = [...state.searches.filter((s) => s.productId !== productId || s.country !== country), saved];
-}
+// Customer links -------------------------------------------------
 
 export async function createShare(title, content) {
   const saved = shareFromRow(check(await supabase.from('shares').insert({ title: title.slice(0, 160), content }).select('id,title,expires_at,created_at').single()));
@@ -148,7 +148,43 @@ export async function deleteShare(id) {
 
 /** Works without an account: only returns what was chosen for the customer. */
 export async function loadShare(id) {
-  return check(await supabase.rpc('get_share', { p_id: id }));
+  return check(await supabase.rpc('open_share', { p_id: id }));
+}
+
+// Companies found by AI ---------------------------------------------------------
+
+export async function reviewSuggestion(id, patch) {
+  const row = { ...patch, reviewed_by: state.profile.id, reviewed_at: new Date().toISOString() };
+  return replace(state.suggestions, suggestionFromRow(changed(await supabase.from('competitor_suggestions').update(row).eq('id', id).select())));
+}
+
+/** Newest state of the searches and what they found. True when something changed. */
+export async function reloadSearches() {
+  const [j, f, m] = await Promise.all([
+    supabase.from('search_jobs').select('*').order('created_at', { ascending: false }).limit(20),
+    supabase.from('competitor_suggestions').select('*').order('id').limit(1000),
+    supabase.from('market_searches').select('*').order('country'),
+  ]);
+  const fresh = { jobs: check(j).map(jobFromRow), suggestions: check(f).map(suggestionFromRow), searches: check(m).map(searchFromRow) };
+  const before = JSON.stringify([state.jobs, state.suggestions]);
+  Object.assign(state, fresh);
+  return before !== JSON.stringify([state.jobs, state.suggestions]);
+}
+export async function stopSearch(id) {
+  replace(state.jobs, jobFromRow(changed(await supabase.from('search_jobs').update({ status: 'stopped', current: null }).eq('id', id).select())));
+}
+
+// History ----------------------------------------------------------------------
+
+export async function loadHistory(table, id) {
+  let query = supabase.from('change_log').select('*').order('id', { ascending: false }).limit(60);
+  if (table) query = query.eq('table_name', table).eq('row_id', String(id));
+  return check(await query).map(changeFromRow);
+}
+export async function restoreVersion(id) {
+  const label = check(await supabase.rpc('restore_version', { p_id: id }));
+  await loadWorkspace();
+  return label;
 }
 
 // Questions -------------------------------------------------------------------
@@ -183,7 +219,12 @@ export async function uploadProductImage(file) {
 export async function readPage(url) {
   const { data, error } = await supabase.functions.invoke('read-page', { body: { url } });
   if (error || !data?.text) throw error ?? new Error('Page unavailable');
-  return data.text;
+  return data; // { text, image, url }
+}
+export async function readSitemap(url, startsWith) {
+  const { data, error } = await supabase.functions.invoke('read-page', { body: { url, starts_with: startsWith } });
+  if (error || !data?.sitemap) throw error ?? new Error('Page unavailable');
+  return data.sitemap.entries;
 }
 
 // ---------------------------------------------------------------------------

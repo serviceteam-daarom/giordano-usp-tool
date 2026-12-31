@@ -31,6 +31,8 @@ const num = (s) => {
   const m = String(s).replace(',', '.').match(/\d+(?:\.\d+)?/);
   return m ? Number(m[0]) : null;
 };
+/** End of the first part of a text. A dot in "7.82 kg" is not an end. */
+const END = /\.(?!\d)|[;(]/;
 const STOP = /^(a|an|and|or|the|of|in|for|to|with|by|from|at|on|is|are|which|that)$/i;
 /** First `max` words, without a dangling "for", "and" or comma at the end. */
 const words = (s, max) => {
@@ -47,10 +49,13 @@ const tidy = (s) =>
 
 /** Number in grams from "145 g", "0.145 kg", "5.1 oz". */
 export function grams(value) {
-  const s = String(value ?? '').toLowerCase();
+  let s = String(value ?? '').toLowerCase();
+  const kilos = /\bkgs?\b|\d\s*kg|kilo/.test(s);
+  // "7,820 g" is a thousands separator, "7,82 kg" and "7,820 kg" are decimals.
+  if (!kilos) s = s.replace(/(\d{1,3})[.,](\d{3})(?!\d)/, '$1$2');
   const n = num(s);
   if (n === null) return null;
-  if (/\bkg\b/.test(s)) return Math.round(n * 1000 * 10) / 10;
+  if (kilos) return Math.round(n * 1000 * 10) / 10;
   if (/\boz\b|ounce/.test(s)) return Math.round(n * 28.3495 * 10) / 10;
   return n;
 }
@@ -92,17 +97,17 @@ export function normalize(label, value) {
       return words(raw.split(/[,(]/)[0], 4);
     }
     case 'Handling':
-      return words(raw.split(/[.;(,]/)[0], 3);
+      return words(raw.split(/\.(?!\d)|[;(,]/)[0], 3);
     case 'Customisation':
     case 'Key benefit':
-      return words(raw.split(/[.;(]/)[0].replace(/^(it|the \w+)\s+(is|has)\s+/i, ''), 6);
+      return words(raw.split(END)[0].replace(/^(it|the \w+)\s+(is|has)\s+/i, ''), 6);
     case 'Intended use':
-      return words(raw.split(/[.;(,]/)[0], 5);
+      return words(raw.split(/\.(?!\d)|[;(,]/)[0], 5);
     default: {
       if (/^(yes|true|included|available)\b/i.test(raw)) return 'Yes';
       if (/^(it|the \w+)?\s*(is|has|offers|features)\s+(uv|bpa|food|stack|wash|recycl)/i.test(raw)) return 'Yes';
       if (/^(no|none|not (available|included|offered))\b/i.test(raw)) return 'No';
-      return words(raw.split(/[.;(]/)[0].replace(/^(it|the \w+)\s+(is|has)\s+/i, ''), 6);
+      return words(raw.split(END)[0].replace(/^(it|the \w+)\s+(is|has)\s+/i, ''), 6);
     }
   }
 }

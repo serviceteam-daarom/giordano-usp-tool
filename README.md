@@ -8,11 +8,17 @@ De tool draait als statische site op GitHub Pages. Inloggen, rechten en opslag l
 
 | Onderdeel | Wat het doet |
 | --- | --- |
-| Our products | Startscherm. Per product: omschrijving, specificaties en foto, alle concurrenten per land, USP's (uniek, gedeeld, ontbrekend) en alle specificaties in één tabel |
-| Find competitors with AI | Zoekt per land in de landstaal, op basis van toepassing, zoekwoorden en omschrijving. Toont ook wat is weggelaten en waarom. Bedrijven van de Giordano-groep (zoals GI-OVO) tellen nooit als concurrent |
-| Competitors | Alle concurrenten, te filteren op land, product en claim |
+| Our products | Startscherm: alle producten per groep, met zoeken en filteren. Per product: omschrijving, specificaties en foto, alle concurrenten per land, USP's (uniek, gedeeld, ontbrekend) en alle specificaties in één tabel |
+| Find competitors with AI | Zoekt op de achtergrond, tot 60 landen per keer. Wat gevonden wordt, keur je goed of af met een reden; wie is afgewezen komt niet terug. Zoekt per land in de landstaal, op basis van toepassing, zoekwoorden en omschrijving. Toont ook wat is weggelaten en waarom. Bedrijven van de Giordano-groep (zoals GI-OVO) tellen nooit als concurrent |
+| Competitors | Alle concurrenten als bedrijf, met al hun producten, landen en USP's. Te filteren op land, product en claim |
 | Comparisons | Verkoopargumenten, antwoorden op bezwaren (alleen intern), gespreksmodus, trayrekenmachine en opgeslagen vergelijkingen |
-| Share with customer | Kies wat de klant ziet: link (90 dagen, te stoppen), PDF of mailtekst |
+| Share with customer | Eén of meer concurrenten, met of zonder tabel, in 15 talen (vaste USP-termen, namen en getallen blijven gelijk). Als link (90 dagen, te stoppen, met teller wanneer hij is geopend), PDF, presentatie of mailtekst |
+| Versions | Varianten met eigen code, gewicht en maat, los te vergelijken |
+| Bron per waarde | Link, datum en status: gecontroleerd, onzeker of bronnen spreken elkaar tegen |
+| How much is an order? | Stuks, pallets en containers voor elke productgroep |
+| What is missing | Producten zonder foto, concurrent of belangrijke specificatie |
+| Compare with our website | Nieuwe, gewijzigde, verhuisde en vervallen producten en ontbrekende foto's, op basis van de sitemap van giordanoglobal.com |
+| History of changes | Wie wat wijzigde, met terugzetten van een vorige versie of een verwijderd item |
 | Product groups | Zelf een productgroep maken en bepalen wat je vergelijkt, of meer of minder beter is en welke USP's tellen |
 | Questions | Vragen van klanten met een antwoord voor het hele team |
 | Settings | Account, team (admin), je AI koppelen en sleutels voor web en AI (admin) |
@@ -40,9 +46,9 @@ Je logt in met je Tray Studio-account en geeft toestemming. De AI kan daarna pre
 
 | Rol | Tools |
 | --- | --- |
-| `viewer` | 14: overzicht, producten, concurrenten en USP's per product, vergelijkingen, sales brief, CSV, calculator, vragen, productgroepen, klantlinks |
-| `editor` | 33: plus alles hiervan toevoegen, bewerken en verwijderen, concurrenten zoeken per land, pagina's uitlezen, klantlinks maken en stoppen |
-| `admin` | 41: plus Giordano's eigen producten, productgroepen verwijderen, team, rollen, uitnodigingen en API-providers |
+| `viewer` | 21: overzicht, producten, bedrijven en USP's, vergelijkingen, sales brief, voorbeeld voor de klant, klantlinks met opens, CSV, bestelcalculator, ontbrekende gegevens, geschiedenis, vragen, productgroepen |
+| `editor` | 46: plus toevoegen, importeren (met proefronde), bewerken, verwijderen en terugzetten, zoeken in meerdere landen, voorstellen beoordelen, vergelijken met de website, pagina's uitlezen, klantlinks maken en stoppen |
+| `admin` | 54: plus Giordano's eigen producten, productgroepen verwijderen, team, rollen, uitnodigingen en API-providers |
 
 Niet via de MCP: je eigen wachtwoord wijzigen, een foto vanaf je computer uploaden (wel via een webadres) en de lijst met toegestane e-maildomeinen.
 
@@ -116,7 +122,7 @@ npm run dev           # tegen je echte Supabase-project
 
 ### 3. Tavily en AI-sleutels
 
-Voor **Find competitors with AI** zijn twee sleutels nodig (Settings > Web search and AI): **Tavily** voor het zoeken en één AI-provider die de resultaten leest. Per land kost dat ongeveer 3 zoekopdrachten bij Tavily en 2 vragen aan de AI; een pagina uitlezen kost er 1 van elk. Waarden die niet letterlijk in de bron staan, worden weggegooid. Leeg betekent "niet gevonden", nooit "nee". Zonder sleutels kun je concurrenten zelf invullen of een productlink plakken.
+Voor **Find competitors with AI** zijn twee sleutels nodig (Settings > Web search and AI): **Tavily** voor het zoeken en één AI-provider die de resultaten leest. Een foto toevoegen kan zonder sleutel. Per land kost zoeken ongeveer 3 zoekopdrachten bij Tavily en 2 vragen aan de AI; een pagina uitlezen kost er 1 van elk. Waarden die niet letterlijk in de bron staan, worden weggegooid. Leeg betekent "niet gevonden", nooit "nee". Zonder sleutels kun je concurrenten zelf invullen of een productlink plakken.
 
 Een admin vult in de tool bij **Settings > Web search and AI** een sleutel in voor OpenRouter, Anthropic of OpenAI en kiest een voorkeursprovider. Bij OpenRouter kies je het model uit een live lijst (filter "Free only"); `openrouter/free` kiest zelf een gratis model. Gratis modellen hebben limieten en sommige aanbieders gebruiken de prompts voor training, dus stop er geen vertrouwelijke klantdata in. Zie [SECURITY.md](SECURITY.md) voor hoe dat is afgeschermd.
 

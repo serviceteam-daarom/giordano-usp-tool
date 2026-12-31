@@ -7,7 +7,7 @@ import { base, fieldByLabel, overrideKey } from './attributes.js';
 import { trayTotals } from './export.js';
 
 export const BETTER = { higher: 'More is better', lower: 'Less is better', feature: 'Having it is better', info: 'Just show it' };
-export const WORD = { win: 'You win', ours: 'Only we list this', lose: 'They win', theirs: 'Only they list this', same: 'The same', diff: 'Different', check: 'Not known' };
+export const WORD = { win: 'You win', ours: 'They do not mention it', lose: 'They win', theirs: 'We do not mention it', same: 'The same', diff: 'Different', check: 'Not known' };
 
 const same = (a, b) => String(a).trim().toLowerCase() === String(b).trim().toLowerCase();
 const lower = (s) => (/^[A-Z][a-z]/.test(s) ? s[0].toLowerCase() + s.slice(1) : s);
@@ -22,7 +22,7 @@ export const groupOf = (p) => state.groups.find((g) => g.id === p.groupId) ?? { 
 // ---------------------------------------------------------------------------
 
 /** Competitor products of a Giordano product. */
-export const rivals = (own) => state.products.filter((p) => !p.own && p.groupId === own.groupId && (!p.competesWith.length || p.competesWith.includes(own.id)));
+export const rivals = (own) => state.products.filter((p) => !p.own && p.status !== 'discontinued' && p.groupId === own.groupId && (!p.competesWith.length || p.competesWith.includes(own.id)));
 /** One entry per company. */
 export const companies = (list) => list.filter((p, i) => list.findIndex((x) => same(x.brand, p.brand)) === i);
 export const countries = (list) => [...new Set(list.map((p) => p.country).filter(Boolean))].sort();
@@ -65,8 +65,30 @@ export function headline(own) {
   if (!list.length) return 'No competitors yet.';
   const lands = countries(list).length;
   const unique = uniqueUsps(own).length;
-  return `${count(companies(list).length, 'competitor')}${lands ? ` in ${count(lands, 'country')}` : ''}. ${unique ? `${count(unique, 'USP')} nobody else claims.` : 'No USP that only we claim.'}`;
+  return `${count(companies(list).length, 'competitor')}${lands ? ` in ${count(lands, 'country')}` : ''}. ${unique ? `${count(unique, 'USP')} the others do not mention.` : 'Every USP is also claimed by others.'}`;
 }
+
+// ---------------------------------------------------------------------------
+// Versions: "1 door" and "2 doors" have their own code, weight and size
+// ---------------------------------------------------------------------------
+
+/** The product as one of its versions. Everything that takes a product also takes this. */
+export function asVariant(p, i) {
+  const v = p.variants?.[i];
+  if (!v) return p;
+  const fields = { ...p.fields };
+  const extras = { ...p.extras };
+  for (const [attr, text] of Object.entries(v.specs ?? {})) {
+    const f = fieldByLabel(attr);
+    if (!f) extras[attr] = text;
+    else if (f.number) fields[attr] = numberIn(text) ?? fields[attr];
+    else fields[attr] = f.unit ? String(text).replace(f.unit, '') : text;
+  }
+  if (v.code) extras['Product code'] = v.code;
+  return { ...p, name: `${p.name}, ${v.name}`, fields, extras, variant: i };
+}
+/** Details in which the versions of a product differ. */
+export const variantAttrs = (p) => [...new Set((p.variants ?? []).flatMap((v) => Object.keys(v.specs ?? {})))];
 
 // ---------------------------------------------------------------------------
 // Specifications
@@ -123,8 +145,8 @@ export function score(own, rival, d) {
 export function verdict(own, rival, d) {
   const { win, ours, lose } = score(own, rival, d);
   const they = lose ? `${rival.brand} wins on ${lose}.` : '';
-  if (win) return `You win on ${count(win, 'point')}${ours ? `, plus ${ours} only we list` : ''}. ${they || `${rival.brand} wins on none.`}`;
-  if (ours) return `Only we list ${count(ours, 'point')}. ${they || 'The rest is equal or unknown.'}`;
+  if (win) return `You win on ${count(win, 'point')}${ours ? `. ${ours} more they do not mention` : ''}. ${they || `${rival.brand} wins on none.`}`;
+  if (ours) return `They do not mention ${ours} of our points. ${they || 'The rest is equal or unknown.'}`;
   if (lose) return `${rival.brand} wins on ${count(lose, 'point')}. Prepare your reply below.`;
   return 'Not enough is known to pick a winner yet.';
 }
@@ -230,4 +252,28 @@ export function emailText(own, rival, d, options = {}) {
   return `Hello,\n\n${c.message ? c.message + '\n\n' : ''}Here is how our ${own.name} compares with ${c.rival ? `the ${c.rival.name}` : 'your current product'}:\n\n${c.points
     .map((p) => `• ${p.title}`)
     .join('\n')}\n\nHow many do you need, and where should we deliver them? Then I will prepare a quote.\n\nKind regards,`;
+}
+
+/**
+ * One of our products against several competitors, for a customer.
+ * `skip` holds "<competitor id>:<selling point>". The table shows every known detail,
+ * also where a competitor is stronger, so it stays honest.
+ */
+export function shareSet(own, rivals, d, { skip = [], showNames = true, message = '', table = true } = {}) {
+  const alias = (i) => (rivals.length > 1 ? `Supplier ${String.fromCharCode(65 + i)}` : 'Current supplier');
+  const parts = rivals.map((r) => shareContent(own, r, d, { skip: skip.filter((k) => k.startsWith(`${r.id}:`)).map((k) => k.slice(String(r.id).length + 1)), showName: showNames }));
+  const rows = table
+    ? groupOf(own)
+        .attributes.map((a) => ({ name: a.name, own: String(value(own, a, d) || ''), rivals: rivals.map((r) => String(value(r, a, d) || '')) }))
+        .filter((r) => r.own && r.rivals.some(Boolean))
+    : [];
+  return {
+    v: 2,
+    own: parts[0].own,
+    rivals: rivals.map((r, i) => ({ name: showNames ? fullName(r) : alias(i), image: showNames ? r.image : null, points: parts[i].points.map((p) => (showNames || rivals.length < 2 ? p : { ...p, why: p.why.replaceAll(/the current supplier/gi, alias(i)) })) })),
+    rows,
+    message: message.trim().slice(0, 1000),
+    sources: [...new Set(parts.flatMap((p) => p.sources))],
+    date: new Date().toISOString().slice(0, 10),
+  };
 }
