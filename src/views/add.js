@@ -11,7 +11,8 @@ import { ALL_COUNTRIES } from '../domain/countries.js';
 import { FIELDS } from '../domain/attributes.js';
 import { view, href, render, nav, run } from './shell.js';
 import { back, specFields, readSpecs, claimChecks, readClaims, errorText, problem } from './common.js';
-import { readingFor, pageSpecs } from './reading.js';
+import { readingFor, pageSpecs } from '../domain/specs.js';
+import { setSource } from '../domain/sources.js';
 import { removeProduct } from './products.js';
 
 let D = null; // the product being added or changed
@@ -95,7 +96,10 @@ async function lookUp(q) {
     }
     let page;
     if (webReady() && aiReady()) page = await research('details', { url, product: link ? '' : q, ...readingFor(g) });
-    else page = { url, text: await readPage(url), images: [], claims: [] };
+    else {
+      const read = await readPage(url);
+      page = { url, text: read.text, images: read.image ? [read.image] : [], claims: [] };
+    }
     const specs = pageSpecs(page, g);
     Object.assign(p, {
       url,
@@ -127,26 +131,34 @@ async function save(form) {
     if (!p.brand || !p.name) throw problem('Fill in the company and the product name');
     if (p.url && !safeUrl(p.url)) throw problem('The link must start with https://');
     let image = p.image || null;
+    let photoProblem = '';
     // Photos found on the web are copied, so they stay available.
-    if (/^https:/.test(image ?? '') && !image.includes('.supabase.co/')) image = await research('image', { url: image }).then((r) => r.url).catch(() => null);
+    if (/^https:/.test(image ?? '') && !image.includes('.supabase.co/')) {
+      image = await research('image', { url: image }).then((r) => r.url).catch((err) => {
+        photoProblem = err.message;
+        return null;
+      });
+      // A photo that cannot be copied never replaces the one we have.
+      if (!image && D.edit) image = byId(D.edit).image;
+    }
     if (D.edit) {
       const before = byId(D.edit);
       await updateProduct(D.edit, { brand: p.brand, name: p.name, source_url: p.url || null, country: p.country || null, group_id: p.groupId, image_path: image, ...(before.groupId === p.groupId ? {} : { competes_with: [] }) });
       state.dirty = false;
       location.hash = home();
       D = null;
-      return notice('Saved for the whole team');
+      return notice(photoProblem ? `Saved, but without the new photo. ${photoProblem}` : 'Saved for the whole team');
     }
     const ours = state.products.filter((x) => x.own && x.groupId === p.groupId);
     if (!p.own && ours.length > 1 && form.querySelector('[name=competes]') && !p.competesWith.length) throw problem('Choose at least one of our products it competes with');
-    const saved = await createProduct({ ...p, image, competesWith: p.own ? [] : p.competesWith.filter((id) => ours.some((x) => x.id === id)), origin: p.own ? 'Giordano Global' : p.url ? new URL(p.url).hostname.replace(/^www\./, '').slice(0, 80) : 'User supplied' });
+    const saved = await createProduct({ ...p, image, sources: setSource({}, [...Object.keys(p.fields).filter((k) => p.fields[k] !== null && p.fields[k] !== ''), ...Object.keys(p.extras)], p.url ? { url: p.url } : {}), competesWith: p.own ? [] : p.competesWith.filter((id) => ours.some((x) => x.id === id)), origin: p.own ? 'Giordano Global' : p.url ? new URL(p.url).hostname.replace(/^www\./, '').slice(0, 80) : 'User supplied' });
     D = null;
     state.dirty = false;
     const own = saved.own ? null : C.ownFor(saved)[0];
     if (saved.own) nav('product', saved.id, 'details');
     else if (own) nav('compare', own.id, saved.id);
     else nav('competitor', saved.id);
-    notice(saved.own ? 'Product added' : 'Competitor added');
+    notice(photoProblem ? `Added, but without a photo. ${photoProblem}` : saved.own ? 'Product added' : 'Competitor added');
   }, (err) => errorText(err, 'Could not save. Your input is still here.'));
 }
 

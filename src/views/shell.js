@@ -7,14 +7,15 @@ import { modal, notice } from '../ui/modal.js';
 import { setTheme } from '../ui/theme.js';
 import { reloadWorkspace } from '../data/api.js';
 import { readingStatus } from './reading.js';
+import { jobLine } from './jobs.js';
 
 // Every view registers itself: name -> (params) => html, or { html, after }.
 const views = new Map();
 export const view = (name, fn) => views.set(name, fn);
 
 const MENU = [
-  ['', 'Our products', 'box', ['', 'product', 'search', 'groups', 'group', 'need', 'add']],
-  ['competitors', 'Competitors', 'globe', ['competitors', 'competitor']],
+  ['', 'Our products', 'box', ['', 'products', 'product', 'search', 'found', 'groups', 'group', 'need', 'add', 'versions', 'gaps', 'website', 'history']],
+  ['competitors', 'Competitors', 'globe', ['competitors', 'competitor', 'company']],
   ['comparisons', 'Comparisons', 'list', ['comparisons', 'comparison', 'compare', 'share']],
   ['questions', 'Questions', 'chat', ['questions']],
 ];
@@ -53,7 +54,7 @@ export function render(keepScroll = false) {
   state.dirty = false;
   $('#root').innerHTML = `<header class="top"><div class="page"><a class="logo" href="#/"><img src="${esc(assetUrl('img/brands/giordano.png'))}" alt="Giordano"><span>Tray Studio</span></a><nav class="nav" aria-label="Main">${MENU.map(
     ([to, label, ic, own]) => `<a href="#/${to}" class="${own.includes(name) ? 'on' : ''}" ${own.includes(name) ? 'aria-current="page"' : ''}>${icon(ic)}${label}</a>`,
-  ).join('')}</nav><a class="me" href="#/settings" aria-label="Settings" title="Settings">${esc(initials)}</a></div></header><div id="reading">${readingStatus()}</div><main>${html}</main>`;
+  ).join('')}</nav><a class="me" href="#/settings" aria-label="Settings" title="Settings">${esc(initials)}</a></div></header><div id="reading">${readingStatus()}</div><div id="jobs">${jobLine()}</div><main>${html}</main>`;
   document.title = ($('main h1')?.textContent || 'Tray Studio') + ' • Tray Studio';
   window.scrollTo(0, keepScroll ? y : 0);
   document.querySelectorAll('.tabs').forEach((t) => {
@@ -79,7 +80,7 @@ export async function run(button, task, errorText) {
 let refreshing = false;
 async function refresh() {
   const busy = () =>
-    !state.logged || state.dirty || modal().open || $('#talk')?.open || ['search', 'add', 'group', 'settings'].includes(route()[0]) || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName ?? '');
+    !state.logged || state.dirty || modal().open || $('#talk')?.open || ['search', 'add', 'group', 'settings', 'versions', 'website'].includes(route()[0]) || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName ?? '');
   if (refreshing || document.hidden || busy()) return;
   refreshing = true;
   try {

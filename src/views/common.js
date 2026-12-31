@@ -1,16 +1,29 @@
 import { esc, act } from '../lib/dom.js';
 import { assetUrl, safeUrl } from '../lib/format.js';
-import { canEdit, isAdmin } from '../state.js';
+import { state, canEdit, isAdmin, canEditProduct } from '../state.js';
 import { notice } from '../ui/modal.js';
 import { icon } from '../lib/icons.js';
 import { normalize } from '../domain/normalize.js';
 import { fieldByLabel } from '../domain/attributes.js';
-import { joinLower, known, groupOf } from '../domain/compare.js';
+import { joinLower, known, groupOf, asVariant } from '../domain/compare.js';
+import { sourceOf, sourceText } from '../domain/sources.js';
 
 export const pic = (p) =>
   p?.image
     ? `<img alt="${esc(`${p.own ? '' : p.brand + ' '}${p.name}`)}" loading="lazy" referrerpolicy="no-referrer" src="${esc(assetUrl(p.image))}">`
-    : `<span class="noimg" aria-hidden="true">${esc((p?.brand ?? '?').slice(0, 2))}</span>`;
+    : `<span class="noimg" aria-hidden="true">${p?.own ? icon('box') : esc((p?.brand ?? '?').slice(0, 2))}</span>`;
+
+/** Our products as options, per product group. */
+export const ownOptions = (selected) =>
+  state.groups
+    .map((g) => [g, state.products.filter((p) => p.own && p.status === 'active' && p.groupId === g.id)])
+    .filter(([, list]) => list.length)
+    .map(([g, list]) => `<optgroup label="${esc(g.name)}">${list.map((p) => `<option value="${p.id}" ${Number(selected) === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</optgroup>`)
+    .join('');
+
+/** The version of a product that is chosen on screen, or the product itself. */
+export const chosen = (p) => (p && state.versions[p.id] !== undefined ? asVariant(p, state.versions[p.id]) : p);
+export const day = (d) => (d ? new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : '');
 
 /** The website a value comes from, as a link. */
 export function sourceLink(p) {
@@ -48,11 +61,19 @@ export const problem = (text) => Object.assign(new Error(text), { shown: true })
 
 const inputValue = (p, a) => (fieldByLabel(a.attr) ? p.fields[a.attr] : p.extras[a.attr]) ?? '';
 
+/** Where a value comes from, below the value. Editors click it to change it. */
+export function sourceButton(p, attr) {
+  const status = sourceOf(p, attr).status;
+  const text = esc(sourceText(p, attr, false));
+  const cls = `src ${status === 'unsure' || status === 'conflicting' ? 'warn' : ''}`;
+  return canEditProduct(p) ? `<button type="button" class="${cls}" title="Change the source" ${act('editSource', p.id, attr)}>${text}</button>` : `<span class="${cls}">${text}</span>`;
+}
+
 export const specFields = (p, group, edit) =>
   group.attributes
     .map(
       (a, i) =>
-        `<div class="spec"><label for="spec${i}" style="font-weight:500">${esc(a.name)}${a.unit ? ` <span class="muted small">in ${esc(a.unit)}</span>` : ''}</label><input class="in" id="spec${i}" data-spec="${esc(a.attr)}" maxlength="110" value="${esc(inputValue(p, a))}" placeholder="Not known" ${edit ? '' : 'readonly'}></div>`,
+        `<div class="spec"><label for="spec${i}" style="font-weight:500">${esc(a.name)}${a.unit ? ` <span class="muted small">in ${esc(a.unit)}</span>` : ''}</label><div><input class="in" id="spec${i}" data-spec="${esc(a.attr)}" maxlength="110" value="${esc(inputValue(p, a))}" placeholder="Not known" ${edit ? '' : 'readonly'}>${p.id && inputValue(p, a) !== '' ? sourceButton(p, a.attr) : ''}</div></div>`,
     )
     .join('');
 

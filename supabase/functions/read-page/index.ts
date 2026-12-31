@@ -79,6 +79,7 @@ export function serviceClient(): SupabaseClient {
 // CORS. Only https pages on public hosts, with a size and time limit.
 
 const MAX_BYTES = 2_000_000;
+const MAX_SITEMAP_BYTES = 12_000_000; // a sitemap with every language can be large
 const MAX_REDIRECTS = 3;
 
 function isPrivateIp(host: string): boolean {
@@ -117,7 +118,7 @@ async function safeUrl(input: unknown): Promise<URL | null> {
   return url;
 }
 
-async function readLimited(res: Response): Promise<string> {
+async function readLimited(res: Response, max = MAX_BYTES): Promise<string> {
   const reader = res.body?.getReader();
   if (!reader) return '';
   const chunks: Uint8Array[] = [];
@@ -126,7 +127,7 @@ async function readLimited(res: Response): Promise<string> {
     const { done, value } = await reader.read();
     if (done) break;
     size += value.length;
-    if (size > MAX_BYTES) {
+    if (size > max) {
       await reader.cancel();
       break;
     }
@@ -139,6 +140,20 @@ async function readLimited(res: Response): Promise<string> {
     offset += c.length;
   }
   return new TextDecoder().decode(all);
+}
+
+/** Addresses in a sitemap, or in a sitemap index. */
+function sitemap(xml: string, startsWith: string) {
+  const one = (part: string, tag: string) => part.match(new RegExp(`<${tag}>\\s*(?:<!\\[CDATA\\[)?\\s*([^<\\]]+)`))?.[1].trim().replace(/&amp;/g, '&') ?? null;
+  const entries: { url: string; lastmod: string | null; image: string | null }[] = [];
+  let total = 0;
+  for (const m of xml.matchAll(/<(url|sitemap)>([\s\S]*?)<\/\1>/g)) {
+    const url = one(m[2], 'loc');
+    if (!url?.startsWith('https://')) continue;
+    total++;
+    if (entries.length < 2000 && url.startsWith(startsWith)) entries.push({ url, lastmod: one(m[2], 'lastmod'), image: one(m[2], 'image:loc') });
+  }
+  return { is_index: /<sitemapindex/.test(xml.slice(0, 2000)), total, entries };
 }
 
 function toText(html: string): string {
@@ -161,7 +176,7 @@ Deno.serve(async (req) => {
   const auth = await requireRole(req, 'editor');
   if (auth instanceof Response) return auth;
 
-  let body: { url?: unknown };
+  let body: { url?: unknown; starts_with?: unknown };
   try {
     body = await req.json();
   } catch {
@@ -176,8 +191,8 @@ Deno.serve(async (req) => {
     for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
       res = await fetch(url, {
         redirect: 'manual',
-        headers: { 'User-Agent': 'TrayStudio/1.0 (+product comparison)', Accept: 'text/html,text/plain' },
-        signal: AbortSignal.timeout(8000),
+        headers: { 'User-Agent': 'TrayStudio/1.0 (+product comparison)', Accept: 'text/html,text/plain,application/xml,text/xml' },
+        signal: AbortSignal.timeout(/\.xml$/i.test(url.pathname) ? 25000 : 8000),
       });
       const next = res.status >= 300 && res.status < 400 ? res.headers.get('location') : null;
       if (!next) break;
@@ -188,13 +203,21 @@ Deno.serve(async (req) => {
     }
     if (!res || !res.ok) return json(req, { error: 'Page unavailable' }, 502);
     const type = res.headers.get('content-type') ?? '';
+    if (/(application|text)\/xml|application\/(rss|atom)\+xml/.test(type)) {
+      const found = sitemap(await readLimited(res, MAX_SITEMAP_BYTES), typeof body.starts_with === 'string' ? body.starts_with.slice(0, 500) : '');
+      if (!found.total) return json(req, { error: 'This XML file is not a sitemap' }, 422);
+      return json(req, { url: url.href, sitemap: found });
+    }
     if (!/text\/(html|plain)|application\/xhtml/.test(type)) {
       await res.body?.cancel();
       return json(req, { error: 'This address is not a web page' }, 415);
     }
-    const text = toText(await readLimited(res));
+    const html = await readLimited(res);
+    const text = toText(html);
+    const tag = html.match(/<meta[^>]+property=["']og:image["'][^>]*>/i)?.[0].match(/content=["']([^"']+)/i)?.[1];
+    const image = tag?.startsWith('https://') ? tag.replace(/&amp;/g, '&').slice(0, 1000) : null;
     if (text.length < 50) return json(req, { error: 'The page has no readable text' }, 422);
-    return json(req, { text, url: url.href });
+    return json(req, { text, url: url.href, image });
   } catch {
     return json(req, { error: 'Page unavailable' }, 502);
   }

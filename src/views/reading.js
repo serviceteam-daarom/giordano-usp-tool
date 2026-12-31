@@ -3,34 +3,14 @@
 import { $, esc } from '../lib/dom.js';
 import { state, byId, aiReady } from '../state.js';
 import { research, updateProduct } from '../data/api.js';
-import { groupOf, missingSpecs, count } from '../domain/compare.js';
-import { FIELDS, fieldByLabel, extract } from '../domain/attributes.js';
-import { normalize, formatFor } from '../domain/normalize.js';
+import { groupOf, missingSpecs, count, value, numberIn } from '../domain/compare.js';
+import { FIELDS } from '../domain/attributes.js';
+import { readingFor, pageSpecs } from '../domain/specs.js';
+import { setSource } from '../domain/sources.js';
 import { render, route } from './shell.js';
 import { notice, modal } from '../ui/modal.js';
 
-/** What the server needs to know to read a page for this group. */
-export const readingFor = (group) => ({
-  claims: group.claims,
-  specs: group.attributes.map((a) => ({ name: a.attr, hint: [a.name !== a.attr ? a.name : '', fieldByLabel(a.attr) ? formatFor(a.attr) : a.unit ? `number with unit, in ${a.unit}` : ''].filter(Boolean).join('; ') || 'short value, max 6 words' })),
-});
-
-/** Page values in our notation: { fields, extras }. */
-export function pageSpecs(page, group) {
-  const fields = {};
-  const extras = {};
-  for (const a of group.attributes) {
-    const f = fieldByLabel(a.attr);
-    const found = page.specs?.[a.attr] || (f && page.text && !page.read_by_ai ? extract(page.text, a.attr) : '');
-    if (!found) continue;
-    if (!f) extras[a.attr] = found;
-    else {
-      const v = f.number || f.unit ? normalize(a.attr, found) : found;
-      if (v) fields[a.attr] = f.number ? Number(v) : v;
-    }
-  }
-  return { fields, extras };
-}
+const patchHas = (patch, label) => FIELDS.some((f) => f.label === label && f.col in patch);
 
 /** Database columns for everything the page adds to a product. */
 export function additions(p, page) {
@@ -39,6 +19,17 @@ export function additions(p, page) {
   for (const f of FIELDS) if (fields[f.label] !== undefined && (p.fields[f.label] === null || p.fields[f.label] === '')) patch[f.col] = fields[f.label];
   const more = Object.fromEntries(Object.entries(extras).filter(([k]) => !p.extras[k]));
   if (Object.keys(more).length) patch.extras = { ...p.extras, ...more };
+  // Where the new values come from. A number that differs from ours is marked, never replaced.
+  const from = { url: page.url ?? p.url };
+  const added = [...Object.keys(fields).filter((k) => patchHas(patch, k)), ...Object.keys(more)];
+  let sources = setSource(p.sources, added, from);
+  for (const a of groupOf(p).attributes) {
+    const theirs = fields[a.attr] ?? extras[a.attr];
+    if (added.includes(a.attr) || !['higher', 'lower'].includes(a.better) || !theirs || p.sources[a.attr]?.status === 'checked') continue;
+    const [x, y] = [numberIn(value(p, a), a.better), numberIn(theirs, a.better)];
+    if (x !== null && y !== null && x !== y) sources = setSource(sources, [a.attr], { ...from, status: 'conflicting', note: `The page says ${theirs}` });
+  }
+  if (JSON.stringify(sources) !== JSON.stringify(p.sources)) patch.field_sources = sources;
   const usps = [...new Set([...p.usps, ...(page.claims ?? [])])].slice(0, 30);
   if (usps.length > p.usps.length) patch.usps = usps;
   if (!p.country && page.country) patch.country = page.country;

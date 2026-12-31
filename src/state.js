@@ -9,6 +9,10 @@ export const state = {
   comparisons: [],
   questions: [],
   shares: [],
+  opens: [], // when customers opened a link
+  suggestions: [], // companies AI found, to approve or reject
+  jobs: [], // searches in the background
+  versions: {}, // product id -> version chosen on screen
   credentials: [],
   logged: false,
   dirty: false, // something typed that is not saved yet

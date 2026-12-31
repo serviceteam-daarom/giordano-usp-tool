@@ -31,6 +31,11 @@ export function productFromRow(r) {
     uspsNot: r.usps_not ?? [],
     country: r.country ?? '',
     competesWith: (r.competes_with ?? []).map(Number),
+    variants: r.variants ?? [],
+    sources: r.field_sources ?? {},
+    status: r.status ?? 'active',
+    checkedAt: r.source_checked_at ?? null,
+    createdAt: r.created_at ?? null,
   };
 }
 
@@ -50,6 +55,10 @@ export function productToRow(p) {
     usps_not: p.uspsNot ?? [],
     country: p.country || null,
     competes_with: p.competesWith ?? [],
+    field_notes: p.notes ?? {},
+    variants: p.variants ?? [],
+    field_sources: p.sources ?? {},
+    status: p.status ?? 'active',
   };
   if (p.groupId) row.group_id = p.groupId;
   for (const f of FIELDS) row[f.col] = p.fields[f.label] ?? null;
@@ -102,3 +111,20 @@ export const groupFromRow = (r) => ({ id: Number(r.id), name: r.name, attributes
 export const groupToRow = (g) => ({ name: g.name, attributes: g.attributes, claims: g.claims });
 export const searchFromRow = (r) => ({ productId: Number(r.product_id), country: r.country, words: r.words ?? [], found: r.found, leftOut: r.left_out ?? [], at: r.searched_at });
 export const shareFromRow = (r) => ({ id: r.id, title: r.title, expires: r.expires_at, created: r.created_at });
+export const suggestionFromRow = (r) => ({
+  id: Number(r.id),
+  productId: Number(r.product_id),
+  company: r.company,
+  product: r.product_name,
+  country: r.country ?? '',
+  url: r.url,
+  description: r.description ?? '',
+  claims: r.claims ?? [],
+  specs: r.specs ?? {},
+  status: r.status,
+  reason: r.reason ?? '',
+  libraryId: r.library_product_id ? Number(r.library_product_id) : null,
+  found: r.created_at,
+});
+export const jobFromRow = (r) => ({ id: r.id, productId: Number(r.product_id), countries: r.countries ?? [], status: r.status, current: r.current ?? null, results: r.results ?? [], started: r.created_at, updated: r.updated_at });
+export const changeFromRow = (r) => ({ id: Number(r.id), table: r.table_name, rowId: r.row_id, label: r.label, action: r.action, columns: r.changed_columns ?? [], before: r.before ?? null, after: r.after ?? null, by: r.changed_by_name ?? '', at: r.changed_at });
